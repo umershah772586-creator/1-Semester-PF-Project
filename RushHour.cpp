@@ -1,1 +1,147 @@
-\
+// Team Members: Umer and Jamshaid
+// Student IDs: Umer - [260201082], Jamshaid - [260201067]
+// Section: [CS 07 A]
+// Course: Programming Fundamentals (CS07) - Rush Hour Project
+
+#include "util.h"
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <cstdlib>
+
+
+// ============================================================
+//  CONSTANTS
+// ============================================================
+const int GRID        = 20;             // board is GRID x GRID cells
+const int CELL        = 40;             // size of one cell in pixels
+const int BOARD_X     = 20;             // left edge of the board (pixels)
+const int BOARD_Y     = 20;             // bottom edge of the board (pixels)
+const int WINDOW_W    = 1020;
+const int WINDOW_H    = 840;
+
+const int GAME_TIME_MS   = 180000;      // 3 minutes
+const int WIN_SCORE      = 100;
+const int TICK_MS        = 12;          // timer period (about 80 fps)
+
+const int MAX_CARS       = 16;
+const int START_CARS     = 5;
+const int MAX_OBSTACLES  = 12;
+const int NUM_OBSTACLES  = 10;
+const int MIN_PASSENGERS = 3;
+const int MAX_PASSENGERS = 5;
+const int BUILDING_CELLS = 140;         // 35% of 400 cells
+
+const int LB_SIZE        = 5;           // leaderboard size
+const int MAX_NAME       = 12;
+const int MAX_POPUPS     = 10;
+const int BUMP_COOLDOWN  = 700;         // ms between two penalties
+const int TEXT_SIZE      = 64;          // size of text buffers
+
+const int YELLOW_DELAY    = 110;        // ms per cell, yellow taxi (fast)
+const int RED_DELAY       = 170;        // ms per cell, red taxi (slower)
+const int CAR_DELAY_START = 420;        // ms per cell, other cars
+const int CAR_DELAY_MIN   = 200;
+const int CAR_DELAY_STEP  = 35;
+
+// Directions: 0 = up, 1 = right, 2 = down, 3 = left
+const int DX[4] = { 0, 1, 0, -1 };
+const int DY[4] = { -1, 0, 1, 0 };
+
+enum GameState {
+    STATE_MENU, STATE_LEADERBOARD, STATE_TAXI_CHOICE, STATE_COLOR_PICK,
+    STATE_NAME_ENTRY, STATE_PLAYING, STATE_PAUSED, STATE_GAME_OVER
+};
+enum TaxiType { YELLOW_TAXI, RED_TAXI };
+
+// Colours for the other cars (red and yellow are NOT allowed)
+const int CAR_COLORS[6] = { DODGER_BLUE, LIME_GREEN, DARK_TURQUOISE,
+                            MEDIUM_PURPLE, SEA_GREEN, SLATE_GRAY };
+
+
+// ============================================================
+//  DATA STRUCTURES
+// ============================================================
+struct Vehicle {
+    int x, y;           // current cell
+    int px, py;         // previous cell (for smooth animation)
+    int dir;            // facing direction
+    int lastMove;       // game time when it last moved
+};
+
+struct Car {
+    Vehicle v;
+    int colorIndex;
+    int lastState;      // overtake helper: 1 = ahead of taxi, -1 = behind
+    int lastHeading;
+    int lastOvertake;
+};
+
+struct Passenger {
+    int x, y;
+    int destX, destY;
+    bool active;
+};
+
+struct Obstacle {
+    int x, y;
+    int type;           // 0 = tree, 1 = box
+};
+
+struct Popup {          // floating text such as "+10"
+    int x, y;
+    char text[20];
+    int colorIndex;
+    int startTime;
+    bool active;
+};
+
+
+// ============================================================
+//  GLOBAL VARIABLES
+// ============================================================
+GameState state = STATE_MENU;
+int board[GRID][GRID];              // [row][col]: 0 = road, 1 = building
+
+Car cars[MAX_CARS];
+int carCount = 0;
+int carDelay = CAR_DELAY_START;
+
+Obstacle obstacles[MAX_OBSTACLES];
+int obstacleCount = 0;
+
+Passenger passengers[MAX_PASSENGERS];
+Popup popups[MAX_POPUPS];
+
+Vehicle taxi;
+int taxiType = YELLOW_TAXI;
+int taxiDelay = YELLOW_DELAY;
+bool carrying = false;
+int carryDestX = 0, carryDestY = 0;
+
+int score = 0;
+int deliveries = 0;
+int gameMs = 0;                     // time played (ms)
+int lastTick = 0;
+int lastBumpTime = -10000;
+bool autoMode = false;
+bool playerWon = false;
+int lbRank = 0;
+
+char playerName[MAX_NAME + 1] = "";
+char statusMsg[TEXT_SIZE] = "";
+int statusTime = -10000;
+
+bool arrowDown[4] = { false, false, false, false };
+int lastArrow = -1;
+int tapDir = -1;
+int tapTime = 0;
+
+int autoPathX[GRID * GRID];
+int autoPathY[GRID * GRID];
+int autoPathLen = 0;
+
+char lbNames[LB_SIZE][MAX_NAME + 1];    // leaderboard arrays (size 5)
+int lbScores[LB_SIZE];
+int lbCount = 0;
+
