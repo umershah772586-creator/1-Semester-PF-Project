@@ -144,4 +144,43 @@ int autoPathLen = 0;
 char lbNames[LB_SIZE][MAX_NAME + 1];    // leaderboard arrays (size 5)
 int lbScores[LB_SIZE];
 int lbCount = 0;
+int textLen(const char* s) {
+    int n = 0;
+    while (s[n] != '\0') n++;
+    return n;
+}
 
+void textCopy(char* dst, const char* src) {
+    int i = 0;
+    while (src[i] != '\0') { dst[i] = src[i]; i++; }
+    dst[i] = '\0';
+}
+
+void textAppend(char* dst, const char* src) {
+    textCopy(dst + textLen(dst), src);
+}
+
+bool textEqual(const char* a, const char* b) {
+    int i = 0;
+    while (a[i] != '\0' && a[i] == b[i]) i++;
+    return a[i] == b[i];
+}
+
+void intToText(int n, char* out) {
+    char tmp[16];
+    int len = 0, pos = 0;
+    bool negative = (n < 0);
+    if (negative) n = -n;
+    if (n == 0) tmp[len++] = '0';
+    while (n > 0) { tmp[len++] = (char)('0' + n % 10); n /= 10; }
+    if (negative) out[pos++] = '-';
+    while (len > 0) out[pos++] = tmp[--len];
+    out[pos] = '\0';
+}
+
+void makeLabel(char* out, const char* label, int n) {
+    char num[16];
+    intToText(n, num);
+    textCopy(out, label);
+    textAppend(out, num);
+}
