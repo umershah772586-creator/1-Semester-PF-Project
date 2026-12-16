@@ -141,7 +141,7 @@ int autoPathX[GRID * GRID];
 int autoPathY[GRID * GRID];
 int autoPathLen = 0;
 
-char lbNames[LB_SIZE][MAX_NAME + 1];    // leaderboard arrays (size 5)
+char lbNames[LB_SIZE][MAX_NAME + 1];    
 int lbScores[LB_SIZE];
 int lbCount = 0;
 int textLen(const char* s) {
@@ -184,3 +184,20 @@ void makeLabel(char* out, const char* label, int n) {
     textCopy(out, label);
     textAppend(out, num);
 }
+// Jamshaid firST DAY WORK ON Random and grid/pixel helpers
+int rnd(int a, int b) {
+    return (int)GetRandInRange(a, b + 1);
+}
+
+bool inBounds(int x, int y) {
+    return x >= 0 && x < GRID && y >= 0 && y < GRID;
+}
+
+float cellPixelX(float cx) { return BOARD_X + cx * CELL; }
+float cellPixelY(float cy) { return BOARD_Y + (GRID - 1 - cy) * CELL; }
+
+void setMessage(const char* m) {
+    textCopy(statusMsg, m);
+    statusTime = gameMs;
+}
+
