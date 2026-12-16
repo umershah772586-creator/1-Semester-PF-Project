@@ -200,4 +200,32 @@ void setMessage(const char* m) {
     textCopy(statusMsg, m);
     statusTime = gameMs;
 }
+// umer 2nd day work on entity lookup and blocking checks
+int obstacleAt(int x, int y) {
+    for (int i = 0; i < obstacleCount; i++)
+        if (obstacles[i].x == x && obstacles[i].y == y) return i;
+    return -1;
+}
 
+int passengerAt(int x, int y) {
+    for (int i = 0; i < MAX_PASSENGERS; i++)
+        if (passengers[i].active && passengers[i].x == x && passengers[i].y == y) return i;
+    return -1;
+}
+
+int carAt(int x, int y) {
+    for (int i = 0; i < carCount; i++)
+        if (cars[i].v.x == x && cars[i].v.y == y) return i;
+    return -1;
+}
+
+int waitingPassengers() {
+    int n = 0;
+    for (int i = 0; i < MAX_PASSENGERS; i++)
+        if (passengers[i].active) n++;
+    return n;
+}
+
+bool staticBlocked(int x, int y) {
+    return board[y][x] == 1 || obstacleAt(x, y) != -1 || passengerAt(x, y) != -1;
+}
