@@ -229,3 +229,16 @@ int waitingPassengers() {
 bool staticBlocked(int x, int y) {
     return board[y][x] == 1 || obstacleAt(x, y) != -1 || passengerAt(x, y) != -1;
 }
+// Jamshaid second day work on Floating popup creater.
+void addPopup(int x, int y, const char* text, int colorIndex) {
+    int slot = 0;
+    for (int i = 0; i < MAX_POPUPS; i++)
+        if (!popups[i].active) { slot = i; break; }
+    popups[slot].x = x;
+    popups[slot].y = y;
+    textCopy(popups[slot].text, text);
+    popups[slot].colorIndex = colorIndex;
+    popups[slot].startTime = gameMs;
+    popups[slot].active = true;
+}
+
