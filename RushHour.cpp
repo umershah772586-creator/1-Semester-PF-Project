@@ -241,4 +241,34 @@ void addPopup(int x, int y, const char* text, int colorIndex) {
     popups[slot].startTime = gameMs;
     popups[slot].active = true;
 }
+// umer third day work on BFS road connectivity check
+bool roadsConnected(int ex, int ey) {
+    bool seen[GRID][GRID];
+    int qx[GRID * GRID], qy[GRID * GRID];
+    int head = 0, tail = 0, total = 0, reached = 0;
 
+    for (int y = 0; y < GRID; y++) {
+        for (int x = 0; x < GRID; x++) {
+            seen[y][x] = false;
+            if (!staticBlocked(x, y) && !(x == ex && y == ey)) total++;
+        }
+    }
+    if (staticBlocked(taxi.x, taxi.y) || (taxi.x == ex && taxi.y == ey)) return false;
+
+    qx[tail] = taxi.x; qy[tail] = taxi.y; tail++;
+    seen[taxi.y][taxi.x] = true;
+
+    while (head < tail) {
+        int cx = qx[head], cy = qy[head];
+        head++;
+        reached++;
+        for (int d = 0; d < 4; d++) {
+            int nx = cx + DX[d], ny = cy + DY[d];
+            if (!inBounds(nx, ny) || seen[ny][nx]) continue;
+            if (staticBlocked(nx, ny) || (nx == ex && ny == ey)) continue;
+            seen[ny][nx] = true;
+            qx[tail] = nx; qy[tail] = ny; tail++;
+        }
+    }
+    return reached == total;
+}
