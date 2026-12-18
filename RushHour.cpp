@@ -333,3 +333,36 @@ void placeObstacles() {
         obstacleCount++;
     }
 }
+// umer work on car entry & spawning
+bool carCanEnter(int x, int y) {
+    if (!inBounds(x, y)) return false;
+    if (board[y][x] == 1) return false;
+    if (obstacleAt(x, y) != -1) return false;
+    if (passengerAt(x, y) != -1) return false;
+    if (taxi.x == x && taxi.y == y) return false;
+    if (carAt(x, y) != -1) return false;
+    return true;
+}
+
+void spawnCar() {
+    if (carCount >= MAX_CARS) return;
+    for (int tries = 0; tries < 2000; tries++) {
+        int x = rnd(0, GRID - 1), y = rnd(0, GRID - 1);
+        if (!carCanEnter(x, y)) continue;
+        if (ABS(x - taxi.x) + ABS(y - taxi.y) < 5) continue;
+
+        Car& c = cars[carCount];
+        c.v.x = c.v.px = x;
+        c.v.y = c.v.py = y;
+        c.v.dir = rnd(0, 3);
+        for (int d = 0; d < 4; d++)
+            if (carCanEnter(x + DX[d], y + DY[d])) { c.v.dir = d; break; }
+        c.v.lastMove = gameMs - rnd(0, carDelay);
+        c.colorIndex = CAR_COLORS[rnd(0, 5)];
+        c.lastState = 0;
+        c.lastHeading = -1;
+        c.lastOvertake = -10000;
+        carCount++;
+        return;
+    }
+}
