@@ -272,3 +272,64 @@ bool roadsConnected(int ex, int ey) {
     }
     return reached == total;
 }
+// Jamshaid third day work on Board and obstacle placement
+void generateBoard() {
+    for (int y = 0; y < GRID; y++)
+        for (int x = 0; x < GRID; x++)
+            board[y][x] = 0;
+
+    obstacleCount = 0;
+    for (int i = 0; i < MAX_PASSENGERS; i++) passengers[i].active = false;
+    taxi.x = 0; taxi.y = 0;
+
+    int count = 0, attempts = 0;
+
+    while (count < BUILDING_CELLS && attempts < 6000) {
+        attempts++;
+        bool horizontal = (rnd(0, 1) == 0);
+        int len = rnd(2, 6);
+        int sx = rnd(0, GRID - 1), sy = rnd(0, GRID - 1);
+
+        int placedX[8], placedY[8], placed = 0;
+        for (int i = 0; i < len && count + placed < BUILDING_CELLS; i++) {
+            int cx = sx + (horizontal ? i : 0);
+            int cy = sy + (horizontal ? 0 : i);
+            if (!inBounds(cx, cy)) break;
+            if (cx == 0 && cy == 0) continue;
+            if (board[cy][cx] == 1) continue;
+            board[cy][cx] = 1;
+            placedX[placed] = cx; placedY[placed] = cy; placed++;
+        }
+        if (placed == 0) continue;
+
+        if (roadsConnected(-1, -1)) count += placed;
+        else for (int i = 0; i < placed; i++) board[placedY[i]][placedX[i]] = 0;
+    }
+
+    attempts = 0;
+    while (count < BUILDING_CELLS && attempts < 20000) {
+        attempts++;
+        int cx = rnd(0, GRID - 1), cy = rnd(0, GRID - 1);
+        if ((cx == 0 && cy == 0) || board[cy][cx] == 1) continue;
+        board[cy][cx] = 1;
+        if (roadsConnected(-1, -1)) count++;
+        else board[cy][cx] = 0;
+    }
+}
+
+void placeObstacles() {
+    obstacleCount = 0;
+    int tries = 0;
+    while (obstacleCount < NUM_OBSTACLES && tries < 3000) {
+        tries++;
+        int x = rnd(0, GRID - 1), y = rnd(0, GRID - 1);
+        if (board[y][x] == 1) continue;
+        if (x + y <= 2) continue;
+        if (obstacleAt(x, y) != -1) continue;
+        if (!roadsConnected(x, y)) continue;
+        obstacles[obstacleCount].x = x;
+        obstacles[obstacleCount].y = y;
+        obstacles[obstacleCount].type = rnd(0, 1);
+        obstacleCount++;
+    }
+}
