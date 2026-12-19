@@ -366,3 +366,64 @@ void spawnCar() {
         return;
     }
 }
+// Jamshaid fourth day work on Overtake Detection and Car Movement.
+void checkOvertake(int i) {
+    Car& c = cars[i];
+    int d = taxi.dir;
+    int rx = c.v.x - taxi.x;
+    int ry = c.v.y - taxi.y;
+    int along = rx * DX[d] + ry * DY[d];
+    int side = ABS(rx * DX[(d + 1) % 4] + ry * DY[(d + 1) % 4]);
+
+    if (c.lastHeading != d) c.lastState = 0;
+    c.lastHeading = d;
+
+    int st = c.lastState;
+    if (side > 1 || ABS(along) > 2) st = 0;
+    else if (along > 0) st = 1;
+    else if (along < 0) st = -1;
+
+    if (c.lastState == 1 && st == -1 && c.v.dir == d && gameMs - c.lastOvertake > 3000) {
+        score += 1;
+        c.lastOvertake = gameMs;
+        addPopup(taxi.x, taxi.y, "+1 overtake", LIGHT_SKY_BLUE);
+    }
+    c.lastState = st;
+}
+
+void checkAllOvertakes() {
+    for (int i = 0; i < carCount; i++) checkOvertake(i);
+}
+
+void moveCar(int i) {
+    Car& c = cars[i];
+    int freeDirs[4], n = 0;
+    int back = (c.v.dir + 2) % 4;
+
+    for (int d = 0; d < 4; d++) {
+        if (d == back) continue;
+        if (carCanEnter(c.v.x + DX[d], c.v.y + DY[d])) freeDirs[n++] = d;
+    }
+
+    int chosen = -1;
+    bool forwardOk = carCanEnter(c.v.x + DX[c.v.dir], c.v.y + DY[c.v.dir]);
+    if (forwardOk && (n == 1 || rnd(0, 99) < 75)) chosen = c.v.dir;
+    else if (n > 0) chosen = freeDirs[rnd(0, n - 1)];
+    else if (carCanEnter(c.v.x + DX[back], c.v.y + DY[back])) chosen = back;
+
+    if (chosen != -1) {
+        c.v.px = c.v.x;
+        c.v.py = c.v.y;
+        c.v.x += DX[chosen];
+        c.v.y += DY[chosen];
+        c.v.dir = chosen;
+    }
+    c.v.lastMove = gameMs;
+    checkOvertake(i);
+}
+
+void updateCars() {
+    for (int i = 0; i < carCount; i++)
+        if (gameMs - cars[i].v.lastMove >= carDelay) moveCar(i);
+}
+
