@@ -426,4 +426,65 @@ void updateCars() {
     for (int i = 0; i < carCount; i++)
         if (gameMs - cars[i].v.lastMove >= carDelay) moveCar(i);
 }
+// umer code on passenger checks and spawning
+bool allPassengersPickable() {
+    for (int i = 0; i < MAX_PASSENGERS; i++) {
+        if (!passengers[i].active) continue;
+        bool ok = false;
+        for (int d = 0; d < 4; d++) {
+            int nx = passengers[i].x + DX[d], ny = passengers[i].y + DY[d];
+            if (inBounds(nx, ny) && !staticBlocked(nx, ny)) ok = true;
+        }
+        if (!ok) return false;
+    }
+    return true;
+}
+
+bool isSomeonesDestination(int x, int y) {
+    if (carrying && carryDestX == x && carryDestY == y) return true;
+    for (int i = 0; i < MAX_PASSENGERS; i++)
+        if (passengers[i].active && passengers[i].destX == x && passengers[i].destY == y) return true;
+    return false;
+}
+
+bool spawnPassenger() {
+    int slot = -1;
+    for (int i = 0; i < MAX_PASSENGERS; i++)
+        if (!passengers[i].active) { slot = i; break; }
+    if (slot == -1) return false;
+
+    for (int tries = 0; tries < 3000; tries++) {
+        int x = rnd(0, GRID - 1), y = rnd(0, GRID - 1);
+        if (staticBlocked(x, y)) continue;
+        if (taxi.x == x && taxi.y == y) continue;
+        if (carAt(x, y) != -1) continue;
+        if (isSomeonesDestination(x, y)) continue;
+
+        passengers[slot].x = x;
+        passengers[slot].y = y;
+        passengers[slot].active = true;
+        if (!roadsConnected(-1, -1) || !allPassengersPickable()) {
+            passengers[slot].active = false;
+            continue;
+        }
+
+        for (int t = 0; t < 1000; t++) {
+            int dx = rnd(0, GRID - 1), dy = rnd(0, GRID - 1);
+            if (board[dy][dx] == 1) continue;
+            if (obstacleAt(dx, dy) != -1) continue;
+            if (dx == x && dy == y) continue;
+            if (passengerAt(dx, dy) != -1) continue;
+            passengers[slot].destX = dx;
+            passengers[slot].destY = dy;
+            return true;
+        }
+        passengers[slot].active = false;
+    }
+    return false;
+}
+
+void ensurePassengers() {
+    while (waitingPassengers() < MIN_PASSENGERS)
+        if (!spawnPassenger()) break;
+}
 
