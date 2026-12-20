@@ -487,4 +487,66 @@ void ensurePassengers() {
     while (waitingPassengers() < MIN_PASSENGERS)
         if (!spawnPassenger()) break;
 }
+// Jamshaid fifth day work on Leaderboard,Sort,Laod,Save and interest .
+void sortScores() {
+    for (int i = 0; i < lbCount - 1; i++) {
+        for (int j = 0; j < lbCount - 1 - i; j++) {
+            if (lbScores[j] < lbScores[j + 1]) {
+                int ts = lbScores[j]; lbScores[j] = lbScores[j + 1]; lbScores[j + 1] = ts;
+                char tn[MAX_NAME + 1];
+                textCopy(tn, lbNames[j]);
+                textCopy(lbNames[j], lbNames[j + 1]);
+                textCopy(lbNames[j + 1], tn);
+            }
+        }
+    }
+}
+
+void loadScores() {
+    lbCount = 0;
+    std::ifstream f("highscores.txt");
+    if (!f) return;
+    while (lbCount < LB_SIZE) {
+        f.width(MAX_NAME + 1);
+        if (!(f >> lbNames[lbCount])) break;
+        if (!(f >> lbScores[lbCount])) break;
+        for (int k = 0; lbNames[lbCount][k] != '\0'; k++)
+            if (lbNames[lbCount][k] == '_') lbNames[lbCount][k] = ' ';
+        lbCount++;
+    }
+    f.close();
+    sortScores();
+}
+
+void saveScores() {
+    std::ofstream f("highscores.txt");
+    for (int i = 0; i < lbCount; i++) {
+        char name[MAX_NAME + 1];
+        textCopy(name, lbNames[i]);
+        for (int k = 0; name[k] != '\0'; k++)
+            if (name[k] == ' ') name[k] = '_';
+        f << name << " " << lbScores[i] << "\n";
+    }
+    f.close();
+}
+
+int insertScore(const char* name, int sc) {
+    loadScores();
+    if (sc <= 0) return 0;
+    if (lbCount < LB_SIZE) {
+        textCopy(lbNames[lbCount], name);
+        lbScores[lbCount] = sc;
+        lbCount++;
+    } else if (sc > lbScores[LB_SIZE - 1]) {
+        textCopy(lbNames[LB_SIZE - 1], name);
+        lbScores[LB_SIZE - 1] = sc;
+    } else {
+        return 0;
+    }
+    sortScores();
+    saveScores();
+    for (int i = 0; i < lbCount; i++)
+        if (textEqual(lbNames[i], name) && lbScores[i] == sc) return i + 1;
+    return 0;
+}
 
