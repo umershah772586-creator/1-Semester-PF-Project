@@ -549,4 +549,81 @@ int insertScore(const char* name, int sc) {
         if (textEqual(lbNames[i], name) && lbScores[i] == sc) return i + 1;
     return 0;
 }
+//umer code on collisions,taxi movement,leveling and pickup/drop
+void hitSomething(int what) {
+    if (gameMs - lastBumpTime < BUMP_COOLDOWN) return;
+    lastBumpTime = gameMs;
 
+    int penalty;
+    char msg[TEXT_SIZE], pop[20];
+    if (what == 2) {
+        penalty = 5;
+        textCopy(msg, "You hit a person!  -5");
+    } else if (what == 1) {
+        penalty = (taxiType == RED_TAXI) ? 3 : 2;
+        makeLabel(msg, "You hit another car!  -", penalty);
+    } else {
+        penalty = (taxiType == RED_TAXI) ? 2 : 4;
+        makeLabel(msg, "You hit an obstacle!  -", penalty);
+    }
+    score -= penalty;
+    setMessage(msg);
+    makeLabel(pop, "-", penalty);
+    addPopup(taxi.x, taxi.y, pop, RED);
+}
+
+bool tryMoveTaxi(int d) {
+    taxi.dir = d;
+    int nx = taxi.x + DX[d], ny = taxi.y + DY[d];
+
+    if (!inBounds(nx, ny) || board[ny][nx] == 1) return false;
+    if (obstacleAt(nx, ny) != -1)  { hitSomething(0); return false; }
+    if (carAt(nx, ny) != -1)       { hitSomething(1); return false; }
+    if (passengerAt(nx, ny) != -1) { hitSomething(2); return false; }
+
+    taxi.px = taxi.x;
+    taxi.py = taxi.y;
+    taxi.x = nx;
+    taxi.y = ny;
+    taxi.lastMove = gameMs;
+    checkAllOvertakes();
+    return true;
+}
+
+void levelUp() {
+    spawnCar();
+    carDelay -= CAR_DELAY_STEP;
+    if (carDelay < CAR_DELAY_MIN) carDelay = CAR_DELAY_MIN;
+    setMessage("Traffic is getting heavier and faster!");
+}
+
+void pickOrDrop() {
+    if (!carrying) {
+        for (int d = 0; d < 4; d++) {
+            int idx = passengerAt(taxi.x + DX[d], taxi.y + DY[d]);
+            if (idx == -1) continue;
+            carrying = true;
+            carryDestX = passengers[idx].destX;
+            carryDestY = passengers[idx].destY;
+            passengers[idx].active = false;
+            ensurePassengers();
+            setMessage("Passenger on board! Go to the GREEN square.");
+            addPopup(taxi.x, taxi.y, "Pick up!", LIGHT_GREEN);
+            return;
+        }
+        setMessage("No passenger next to the taxi.");
+    } else {
+        if (taxi.x == carryDestX && taxi.y == carryDestY) {
+            carrying = false;
+            score += 10;
+            deliveries++;
+            addPopup(taxi.x, taxi.y, "+10", GOLD);
+            setMessage("Passenger delivered!  +10");
+            if (deliveries % 2 == 0) levelUp();
+            if (waitingPassengers() < MAX_PASSENGERS && rnd(0, 1) == 0) spawnPassenger();
+            ensurePassengers();
+        } else {
+            setMessage("This is not the destination (GREEN square).");
+        }
+    }
+}
