@@ -703,4 +703,71 @@ void autoDrive() {
     if (carAt(taxi.x + DX[dir], taxi.y + DY[dir]) != -1) { taxi.dir = dir; return; }
     tryMoveTaxi(dir);
 }
+// umer code on game flow and manal driving
+void resetKeys() {
+    for (int i = 0; i < 4; i++) arrowDown[i] = false;
+    lastArrow = -1;
+    tapDir = -1;
+}
 
+void startGame() {
+    taxiDelay = (taxiType == RED_TAXI) ? RED_DELAY : YELLOW_DELAY;
+    taxi.x = taxi.px = 0;
+    taxi.y = taxi.py = 0;
+    taxi.dir = 1;
+    taxi.lastMove = -10000;
+
+    score = 0;
+    deliveries = 0;
+    gameMs = 0;
+    carrying = false;
+    autoMode = false;
+    playerWon = false;
+    lbRank = 0;
+    carDelay = CAR_DELAY_START;
+    lastBumpTime = -10000;
+    statusMsg[0] = '\0';
+    autoPathLen = 0;
+    carCount = 0;
+    for (int i = 0; i < MAX_POPUPS; i++) popups[i].active = false;
+    resetKeys();
+
+    generateBoard();
+    placeObstacles();
+    for (int i = 0; i < START_CARS; i++) spawnCar();
+    int n = rnd(MIN_PASSENGERS, MAX_PASSENGERS);
+    for (int i = 0; i < n; i++) spawnPassenger();
+    ensurePassengers();
+
+    setMessage("Find a passenger and press SPACEBAR next to them.");
+    state = STATE_PLAYING;
+}
+
+void endGame() {
+    resetKeys();
+    playerWon = (score >= WIN_SCORE);
+    lbRank = insertScore(playerName, score);
+    state = STATE_GAME_OVER;
+}
+
+void handleManualDriving() {
+    if (gameMs - taxi.lastMove < taxiDelay) return;
+
+    int d = -1;
+    if (lastArrow != -1 && arrowDown[lastArrow]) d = lastArrow;
+    else if (tapDir != -1 && gameMs - tapTime < 300) d = tapDir;
+    if (d == -1) return;
+
+    tapDir = -1;
+    tryMoveTaxi(d);
+}
+
+void updateGame() {
+    if (autoMode) autoDrive();
+    else handleManualDriving();
+
+    updateCars();
+
+    for (int i = 0; i < MAX_POPUPS; i++)
+        if (popups[i].active && gameMs - popups[i].startTime > 1000) popups[i].active = false;
+}
