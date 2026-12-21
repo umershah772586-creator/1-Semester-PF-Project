@@ -627,3 +627,80 @@ void pickOrDrop() {
         }
     }
 }
+// Jamshaid sixth day work on BFS Pathfinding and auto-drive .
+int findPath(bool avoidCars) {
+    bool seen[GRID][GRID];
+    int parentX[GRID][GRID], parentY[GRID][GRID];
+    int qx[GRID * GRID], qy[GRID * GRID];
+    int head = 0, tail = 0;
+
+    for (int y = 0; y < GRID; y++)
+        for (int x = 0; x < GRID; x++) seen[y][x] = false;
+
+    qx[tail] = taxi.x; qy[tail] = taxi.y; tail++;
+    seen[taxi.y][taxi.x] = true;
+    autoPathLen = 0;
+
+    while (head < tail) {
+        int cx = qx[head], cy = qy[head];
+        head++;
+
+        bool goal = false;
+        if (carrying) {
+            goal = (cx == carryDestX && cy == carryDestY);
+        } else {
+            for (int d = 0; d < 4; d++)
+                if (passengerAt(cx + DX[d], cy + DY[d]) != -1) goal = true;
+        }
+
+        if (goal) {
+            int len = 0;
+            int tx[GRID * GRID], ty[GRID * GRID];
+            int px = cx, py = cy;
+            while (!(px == taxi.x && py == taxi.y)) {
+                tx[len] = px; ty[len] = py; len++;
+                int nx = parentX[py][px], ny = parentY[py][px];
+                px = nx; py = ny;
+            }
+            for (int i = 0; i < len; i++) {
+                autoPathX[i] = tx[len - 1 - i];
+                autoPathY[i] = ty[len - 1 - i];
+            }
+            autoPathLen = len;
+            if (len == 0) return -1;
+            for (int d = 0; d < 4; d++)
+                if (taxi.x + DX[d] == autoPathX[0] && taxi.y + DY[d] == autoPathY[0]) return d;
+            return -1;
+        }
+
+        for (int d = 0; d < 4; d++) {
+            int nx = cx + DX[d], ny = cy + DY[d];
+            if (!inBounds(nx, ny) || seen[ny][nx]) continue;
+            if (staticBlocked(nx, ny)) continue;
+            if (avoidCars && carAt(nx, ny) != -1) continue;
+            seen[ny][nx] = true;
+            parentX[ny][nx] = cx;
+            parentY[ny][nx] = cy;
+            qx[tail] = nx; qy[tail] = ny; tail++;
+        }
+    }
+    return -1;
+}
+
+void autoDrive() {
+    if (!carrying) {
+        for (int d = 0; d < 4; d++)
+            if (passengerAt(taxi.x + DX[d], taxi.y + DY[d]) != -1) { pickOrDrop(); break; }
+    } else if (taxi.x == carryDestX && taxi.y == carryDestY) {
+        pickOrDrop();
+    }
+
+    int dir = findPath(true);
+    if (dir == -1) dir = findPath(false);
+    if (dir == -1) return;
+
+    if (gameMs - taxi.lastMove < taxiDelay) return;
+    if (carAt(taxi.x + DX[dir], taxi.y + DY[dir]) != -1) { taxi.dir = dir; return; }
+    tryMoveTaxi(dir);
+}
+
