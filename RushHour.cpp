@@ -771,3 +771,56 @@ void updateGame() {
     for (int i = 0; i < MAX_POPUPS; i++)
         if (popups[i].active && gameMs - popups[i].startTime > 1000) popups[i].active = false;
 }
+
+// Jamshaid seventh day work on  Bitmap, stroke and shade drawing helpers.
+void DrawText(float x, float y, const char* s, float* color, void* font) {
+    glColor3fv(color);
+    glRasterPos2f(x, y);
+    for (int i = 0; s[i] != '\0'; i++) glutBitmapCharacter(font, s[i]);
+}
+
+float TextWidth(const char* s, void* font) {
+    return (float)glutBitmapLength(font, (const unsigned char*)s);
+}
+
+void DrawTextCentered(float cx, float y, const char* s, float* color, void* font) {
+    DrawText(cx - TextWidth(s, font) / 2.0f, y, s, color, font);
+}
+
+void DrawLabelNum(float x, float y, const char* label, int n, float* color, void* font) {
+    char buf[TEXT_SIZE];
+    makeLabel(buf, label, n);
+    DrawText(x, y, buf, color, font);
+}
+
+float StrokeWidth(const char* s, float scale) {
+    return glutStrokeLength(GLUT_STROKE_ROMAN, (const unsigned char*)s) * scale;
+}
+
+void DrawStroke(float x, float y, float scale, const char* s, float* color, float lineWidth) {
+    glPushMatrix();
+    glLoadIdentity();
+    glColor3fv(color);
+    glLineWidth(lineWidth);
+    glTranslatef(x, y, 0);
+    glScalef(scale, scale, 1);
+    for (int i = 0; s[i] != '\0'; i++) glutStrokeCharacter(GLUT_STROKE_ROMAN, s[i]);
+    glPopMatrix();
+}
+
+void DrawStrokeCentered(float cx, float y, float scale, const char* s, float* color, float lw) {
+    DrawStroke(cx - StrokeWidth(s, scale) / 2.0f, y, scale, s, color, lw);
+}
+
+void DrawShade(float x, float y, float w, float h, float alpha) {
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glColor4f(0.0f, 0.0f, 0.0f, alpha);
+    glBegin(GL_QUADS);
+        glVertex2f(x, y);
+        glVertex2f(x + w, y);
+        glVertex2f(x + w, y + h);
+        glVertex2f(x, y + h);
+    glEnd();
+    glDisable(GL_BLEND);
+}
