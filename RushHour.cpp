@@ -872,3 +872,41 @@ void drawVehicle(float cx, float cy, int dir, float* body, bool isTaxi, float sc
         vRect(-14, 7, 28, 2, colors[BLACK], 0);
     }
 }
+
+//Jamshaid eighth day work on Passenger, tree, box and vehicle interpolation.
+void drawPassenger(float px, float py) {
+    DrawCircle(px + 20, py + 31, 5, colors[BLACK]);
+    DrawLine((int)px + 20, (int)py + 26, (int)px + 20, (int)py + 14, 3, colors[BLACK]);
+    DrawLine((int)px + 12, (int)py + 21, (int)px + 28, (int)py + 21, 3, colors[BLACK]);
+    DrawLine((int)px + 20, (int)py + 14, (int)px + 14, (int)py + 5, 3, colors[BLACK]);
+    DrawLine((int)px + 20, (int)py + 14, (int)px + 26, (int)py + 5, 3, colors[BLACK]);
+}
+
+void drawTree(float px, float py) {
+    DrawRectangle((int)px + 17, (int)py + 5, 7, 14, colors[SADDLE_BROWN]);
+    DrawCircle(px + 20, py + 25, 11, colors[FOREST_GREEN]);
+    DrawCircle(px + 12, py + 19, 8, colors[GREEN]);
+    DrawCircle(px + 28, py + 19, 8, colors[GREEN]);
+}
+
+void drawBox(float px, float py) {
+    DrawRectangle((int)px + 6, (int)py + 6, 28, 28, colors[SADDLE_BROWN]);
+    DrawRectangle((int)px + 8, (int)py + 8, 24, 24, colors[SANDY_BROWN]);
+    DrawRectangle((int)px + 8, (int)py + 18, 24, 4, colors[PERU]);
+    DrawRectangle((int)px + 18, (int)py + 8, 4, 24, colors[PERU]);
+}
+
+void vehicleCentre(const Vehicle& v, int duration, float& sx, float& sy) {
+    float t = (gameMs - v.lastMove) / (float)duration;
+    if (t > 1) t = 1;
+    if (t < 0) t = 0;
+    sx = cellPixelX(v.px + (v.x - v.px) * t) + CELL / 2.0f;
+    sy = cellPixelY(v.py + (v.y - v.py) * t) + CELL / 2.0f;
+}
+
+float* taxiColor() {
+    return (taxiType == RED_TAXI) ? colors[RED] : colors[YELLOW];
+}
+
+
+
