@@ -824,3 +824,51 @@ void DrawShade(float x, float y, float w, float h, float alpha) {
     glEnd();
     glDisable(GL_BLEND);
 }
+// umer code on vehicle coordinates and sprite drawing
+void toScreen(float u, float v, float& sx, float& sy) {
+    u *= vScale;
+    v *= vScale;
+    if (vDir == 1)      { sx = vCx + u; sy = vCy + v; }
+    else if (vDir == 3) { sx = vCx - u; sy = vCy - v; }
+    else if (vDir == 0) { sx = vCx - v; sy = vCy + u; }
+    else                { sx = vCx + v; sy = vCy - u; }
+}
+
+void vRect(float u, float v, float len, float wid, float* col, float radius) {
+    float x1, y1, x2, y2;
+    toScreen(u, v, x1, y1);
+    toScreen(u + len, v + wid, x2, y2);
+    float minx = MIN(x1, x2), miny = MIN(y1, y2);
+    float w = ABS(x2 - x1), h = ABS(y2 - y1);
+    if (radius > 0) DrawRoundRect(minx, miny, w, h, col, radius * vScale);
+    else DrawRectangle((int)minx, (int)miny, (int)w, (int)h, col);
+}
+
+void drawVehicle(float cx, float cy, int dir, float* body, bool isTaxi, float scale) {
+    vCx = cx; vCy = cy; vDir = dir; vScale = scale;
+
+    float wx, wy;
+    for (int a = -1; a <= 1; a += 2) {
+        for (int b = -1; b <= 1; b += 2) {
+            toScreen(10.0f * a, 10.0f * b, wx, wy);
+            DrawCircle(wx, wy, 4.5f * scale, colors[BLACK]);
+        }
+    }
+
+    vRect(-17, -9, 34, 18, body, 5);
+    float roof[3] = { body[0] * 0.75f, body[1] * 0.75f, body[2] * 0.75f };
+    vRect(-8, -7, 11, 14, roof, 0);
+    vRect(3, -7, 7, 14, colors[LIGHT_SKY_BLUE], 0);
+    vRect(-13, -7, 5, 14, colors[LIGHT_SKY_BLUE], 0);
+    vRect(15, -8, 2, 4, colors[LIGHT_YELLOW], 0);
+    vRect(15, 4, 2, 4, colors[LIGHT_YELLOW], 0);
+    vRect(-17, -8, 2, 4, colors[DARK_RED], 0);
+    vRect(-17, 4, 2, 4, colors[DARK_RED], 0);
+
+    if (isTaxi) {
+        vRect(-6, -3, 7, 6, colors[WHITE], 0);
+        vRect(-4, -1, 3, 2, colors[BLACK], 0);
+        vRect(-14, -9, 28, 2, colors[BLACK], 0);
+        vRect(-14, 7, 28, 2, colors[BLACK], 0);
+    }
+}
