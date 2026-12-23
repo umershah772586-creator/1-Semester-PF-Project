@@ -993,3 +993,91 @@ void drawWorld() {
     drawPopups();
 }
 
+// Jamshaid ninth day work on Side HUD Panel .
+void drawHUD() {
+    float panelX = BOARD_X + GRID * CELL + 20;
+    DrawRoundRect(panelX - 8, 20, 178, 800, colors[MIDNIGHT_BLUE], 10);
+    float x = panelX + 4;
+    void* small = GLUT_BITMAP_HELVETICA_12;
+    void* mid = GLUT_BITMAP_HELVETICA_18;
+
+    DrawStroke(x, 785, 0.16f, "RUSH HOUR", colors[GOLD], 2);
+
+    DrawText(x, 750, "PLAYER", colors[LIGHT_STEEL_BLUE], small);
+    DrawText(x, 730, playerName, colors[WHITE], mid);
+
+    DrawText(x, 700, "TAXI", colors[LIGHT_STEEL_BLUE], small);
+    DrawText(x, 680, (taxiType == RED_TAXI) ? "Red (slower)" : "Yellow (fast)", colors[WHITE], mid);
+
+    char buf[TEXT_SIZE];
+    makeLabel(buf, "SCORE   (goal ", WIN_SCORE);
+    textAppend(buf, ")");
+    DrawText(x, 645, buf, colors[LIGHT_STEEL_BLUE], small);
+    char num[16];
+    intToText(score, num);
+    DrawText(x, 615, num, score >= WIN_SCORE ? colors[LIME] : colors[WHITE], GLUT_BITMAP_TIMES_ROMAN_24);
+    int bar = score < 0 ? 0 : (score > WIN_SCORE ? WIN_SCORE : score);
+    DrawRectangle((int)x, 595, 150, 10, colors[DARK_SLATE_GRAY]);
+    if (bar > 0) DrawRectangle((int)x, 595, bar * 150 / WIN_SCORE, 10, colors[LIME_GREEN]);
+
+    int left = (GAME_TIME_MS - gameMs) / 1000;
+    if (left < 0) left = 0;
+    char secs[16], mins[16];
+    intToText(left % 60, secs);
+    intToText(left / 60, mins);
+    textCopy(buf, mins);
+    textAppend(buf, ":");
+    if (textLen(secs) < 2) textAppend(buf, "0");
+    textAppend(buf, secs);
+    DrawText(x, 560, "TIME LEFT", colors[LIGHT_STEEL_BLUE], small);
+    DrawText(x, 530, buf, left <= 30 ? colors[RED] : colors[WHITE], GLUT_BITMAP_TIMES_ROMAN_24);
+    int tw = (GAME_TIME_MS - gameMs) / (GAME_TIME_MS / 150);
+    if (tw < 0) tw = 0;
+    DrawRectangle((int)x, 510, 150, 10, colors[DARK_SLATE_GRAY]);
+    if (tw > 0) DrawRectangle((int)x, 510, tw, 10, left <= 30 ? colors[RED] : colors[DEEP_SKY_BLUE]);
+
+    DrawLabelNum(x, 470, "Delivered: ", deliveries, colors[WHITE], small);
+    DrawLabelNum(x, 452, "Other cars: ", carCount, colors[WHITE], small);
+    DrawLabelNum(x, 434, "Waiting passengers: ", waitingPassengers(), colors[WHITE], small);
+
+    if (carrying) {
+        DrawRectangle((int)x - 4, 385, 160, 36, colors[DARK_GREEN]);
+        DrawText(x, 405, "Passenger on board", colors[WHITE], small);
+        DrawText(x, 391, "Go to the GREEN square", colors[LIGHT_GREEN], small);
+    } else {
+        DrawRectangle((int)x - 4, 385, 160, 36, colors[DARK_SLATE_GRAY]);
+        DrawText(x, 405, "Taxi is empty", colors[WHITE], small);
+        DrawText(x, 391, "Find a passenger", colors[LIGHT_STEEL_BLUE], small);
+    }
+
+    DrawText(x, 355, "MODE", colors[LIGHT_STEEL_BLUE], small);
+    DrawText(x, 335, autoMode ? "AUTO (shortest path)" : "MANUAL",
+             autoMode ? colors[DODGER_BLUE] : colors[WHITE], small);
+
+    if (gameMs - statusTime < 3500 && statusMsg[0] != '\0') {
+        char a[TEXT_SIZE], b[TEXT_SIZE];
+        textCopy(a, statusMsg);
+        b[0] = '\0';
+        if (textLen(a) > 24) {
+            int cut = -1;
+            for (int i = 0; i < 24; i++) if (a[i] == ' ') cut = i;
+            if (cut > 0) { textCopy(b, a + cut + 1); a[cut] = '\0'; }
+        }
+        DrawText(x, 290, a, colors[GOLD], small);
+        DrawText(x, 274, b, colors[GOLD], small);
+    }
+
+    DrawText(x, 215, "CONTROLS", colors[LIGHT_STEEL_BLUE], small);
+    DrawText(x, 195, "Arrows : drive", colors[WHITE], small);
+    DrawText(x, 177, "Space  : pick up / drop", colors[WHITE], small);
+    DrawText(x, 159, "A      : auto mode", colors[WHITE], small);
+    DrawText(x, 141, "P      : pause", colors[WHITE], small);
+    DrawText(x, 123, "Esc    : main menu", colors[WHITE], small);
+
+    DrawText(x, 85, "Penalties", colors[LIGHT_STEEL_BLUE], small);
+    if (taxiType == RED_TAXI) DrawText(x, 67, "Obstacle -2  Car -3", colors[WHITE], small);
+    else DrawText(x, 67, "Obstacle -4  Car -2", colors[WHITE], small);
+    DrawText(x, 49, "Person -5   Overtake +1", colors[WHITE], small);
+}
+
+
