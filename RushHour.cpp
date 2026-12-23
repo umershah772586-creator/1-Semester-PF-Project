@@ -825,6 +825,8 @@ void DrawShade(float x, float y, float w, float h, float alpha) {
     glDisable(GL_BLEND);
 }
 // umer code on vehicle coordinates and sprite drawing
+float vCx = 0, vCy = 0, vScale = 1;
+int vDir = 1;
 void toScreen(float u, float v, float& sx, float& sy) {
     u *= vScale;
     v *= vScale;
@@ -907,6 +909,87 @@ void vehicleCentre(const Vehicle& v, int duration, float& sx, float& sy) {
 float* taxiColor() {
     return (taxiType == RED_TAXI) ? colors[RED] : colors[YELLOW];
 }
+// umer code on board, destination, path preview, popups and world renderer
+void drawBoard() {
+    DrawRectangle(BOARD_X - 6, BOARD_Y - 6, GRID * CELL + 12, GRID * CELL + 12, colors[DIM_GRAY]);
+    DrawRectangle(BOARD_X, BOARD_Y, GRID * CELL, GRID * CELL, colors[SILVER]);
 
+    for (int y = 0; y < GRID; y++)
+        for (int x = 0; x < GRID; x++)
+            if (board[y][x] == 0)
+                DrawSquare((int)cellPixelX(x), (int)cellPixelY(y), CELL, colors[WHITE]);
 
+    for (int y = 0; y < GRID; y++) {
+        for (int x = 0; x < GRID; x++) {
+            if (board[y][x] != 1) continue;
+            int px = (int)cellPixelX(x), py = (int)cellPixelY(y);
+            DrawRectangle(px, py, CELL, CELL, colors[BLACK]);
+            for (int wx = 0; wx < 2; wx++) {
+                for (int wy = 0; wy < 2; wy++) {
+                    bool lit = ((x * 7 + y * 13 + wx * 3 + wy * 5) % 5 == 0);
+                    DrawRectangle(px + 7 + wx * 18, py + 7 + wy * 18, 9, 9,
+                                  lit ? colors[GOLDEN_ROD] : colors[DARK_SLATE_GRAY]);
+                }
+            }
+        }
+    }
+}
+
+void drawDestination() {
+    if (!carrying) return;
+    int px = (int)cellPixelX(carryDestX), py = (int)cellPixelY(carryDestY);
+    bool blink = ((gameMs / 150) % 2 == 0);
+    DrawSquare(px, py, CELL, colors[GREEN]);
+    DrawRectangle(px + 5, py + 5, CELL - 10, CELL - 10, blink ? colors[LIME] : colors[LIGHT_GREEN]);
+    DrawLine(px + 15, py + 8, px + 15, py + 32, 3, colors[DARK_GREEN]);
+    DrawTriangle(px + 15, py + 32, px + 15, py + 20, px + 30, py + 26, colors[DARK_GREEN]);
+}
+
+void drawPathPreview() {
+    if (!autoMode) return;
+    for (int i = 0; i < autoPathLen; i++)
+        DrawCircle(cellPixelX(autoPathX[i]) + CELL / 2.0f, cellPixelY(autoPathY[i]) + CELL / 2.0f,
+                   4, colors[DODGER_BLUE]);
+}
+
+void drawPopups() {
+    for (int i = 0; i < MAX_POPUPS; i++) {
+        if (!popups[i].active) continue;
+        float age = (gameMs - popups[i].startTime) / 1000.0f;
+        float px = cellPixelX(popups[i].x) - 6;
+        float py = cellPixelY(popups[i].y) + CELL + age * 40;
+        DrawText(px + 1, py - 1, popups[i].text, colors[BLACK], GLUT_BITMAP_HELVETICA_18);
+        DrawText(px, py, popups[i].text, colors[popups[i].colorIndex], GLUT_BITMAP_HELVETICA_18);
+    }
+}
+
+void drawWorld() {
+    drawBoard();
+    drawDestination();
+    drawPathPreview();
+
+    for (int i = 0; i < obstacleCount; i++) {
+        float px = cellPixelX(obstacles[i].x), py = cellPixelY(obstacles[i].y);
+        if (obstacles[i].type == 0) drawTree(px, py);
+        else drawBox(px, py);
+    }
+
+    for (int i = 0; i < MAX_PASSENGERS; i++) {
+        if (!passengers[i].active) continue;
+        float px = cellPixelX(passengers[i].x), py = cellPixelY(passengers[i].y);
+        drawPassenger(px, py);
+        if (!carrying && ABS(passengers[i].x - taxi.x) + ABS(passengers[i].y - taxi.y) == 1)
+            DrawText(px - 2, py + CELL - 4, "SPACE", colors[DODGER_BLUE], GLUT_BITMAP_HELVETICA_12);
+    }
+
+    float sx, sy;
+    for (int i = 0; i < carCount; i++) {
+        vehicleCentre(cars[i].v, carDelay, sx, sy);
+        drawVehicle(sx, sy, cars[i].v.dir, colors[cars[i].colorIndex], false, 1.0f);
+    }
+    vehicleCentre(taxi, taxiDelay, sx, sy);
+    drawVehicle(sx, sy, taxi.dir, taxiColor(), true, 1.0f);
+
+    drawPopups();
+}
 
