@@ -1079,5 +1079,167 @@ void drawHUD() {
     else DrawText(x, 67, "Obstacle -4  Car -2", colors[WHITE], small);
     DrawText(x, 49, "Person -5   Overtake +1", colors[WHITE], small);
 }
+// umer code on Menu screens 
+void drawMenuBackdrop() {
+    glClearColor(0.05f, 0.06f, 0.11f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
 
+    for (int i = 0; i < 26; i++) {
+        int h = 90 + (i * 53) % 150;
+        int px = i * 40;
+        DrawRectangle(px, 110, 36, h, colors[(i % 2) ? MIDNIGHT_BLUE : DARK_SLATE_BLUE]);
+        for (int wy = 0; wy < h - 20; wy += 22) {
+            for (int wx = 0; wx < 2; wx++) {
+                bool lit = ((i * 5 + wy / 22 * 3 + wx) % 4 != 0);
+                DrawRectangle(px + 6 + wx * 16, 120 + wy, 8, 10,
+                              lit ? colors[GOLDEN_ROD] : colors[DARK_SLATE_GRAY]);
+            }
+        }
+    }
 
+    DrawRectangle(0, 0, WINDOW_W, 110, colors[DIM_GRAY]);
+    DrawRectangle(0, 100, WINDOW_W, 10, colors[GRAY]);
+    int t = glutGet(GLUT_ELAPSED_TIME);
+    int off = (t / 8) % 80;
+    for (int x = -80; x < WINDOW_W; x += 80)
+        DrawRectangle(x + off, 52, 40, 6, colors[WHITE]);
+    float yx = (float)((t * 18 / 100) % (WINDOW_W + 200)) - 100;
+    float rx = (float)(WINDOW_W + 100 - (t * 12 / 100) % (WINDOW_W + 200));
+    drawVehicle(yx, 80, 1, colors[YELLOW], true, 1.4f);
+    drawVehicle(rx, 28, 3, colors[RED], true, 1.4f);
+}
+
+void drawMenuTitle() {
+    float cx = WINDOW_W / 2.0f;
+    DrawStrokeCentered(cx + 4, 596, 1.1f, "RUSH HOUR", colors[BLACK], 12);
+    DrawStrokeCentered(cx, 600, 1.1f, "RUSH HOUR", colors[GOLD], 10);
+    DrawTextCentered(cx, 555, "Be the fastest taxi driver in town!", colors[LIGHT_STEEL_BLUE],
+                     GLUT_BITMAP_TIMES_ROMAN_24);
+}
+
+void drawMenuItem(float y, const char* key, const char* label) {
+    float cx = WINDOW_W / 2.0f;
+    DrawRoundRect(cx - 230, y - 14, 460, 46, colors[MIDNIGHT_BLUE], 10);
+    DrawRoundRect(cx - 220, y - 8, 56, 34, colors[GOLD], 8);
+    DrawTextCentered(cx - 192, y + 2, key, colors[BLACK], GLUT_BITMAP_HELVETICA_18);
+    DrawText(cx - 140, y + 2, label, colors[WHITE], GLUT_BITMAP_TIMES_ROMAN_24);
+}
+
+void drawMainMenu() {
+    float cx = WINDOW_W / 2.0f;
+    drawMenuBackdrop();
+    drawMenuTitle();
+    drawMenuItem(470, "1", "Start Game");
+    drawMenuItem(400, "2", "Leaderboard");
+    drawMenuItem(330, "Esc", "Exit");
+    DrawTextCentered(cx, 250, "Made by Umer & Jamshaid", colors[WHITE], GLUT_BITMAP_HELVETICA_18);
+    DrawTextCentered(cx, 228, "CS07 - Programming Fundamentals", colors[LIGHT_STEEL_BLUE], GLUT_BITMAP_HELVETICA_12);
+}
+
+void drawLeaderboard() {
+    float cx = WINDOW_W / 2.0f;
+    drawMenuBackdrop();
+    DrawStrokeCentered(cx, 640, 0.6f, "LEADERBOARD", colors[GOLD], 6);
+    DrawRoundRect(cx - 300, 270, 600, 330, colors[MIDNIGHT_BLUE], 14);
+    DrawText(cx - 260, 560, "RANK", colors[LIGHT_STEEL_BLUE], GLUT_BITMAP_HELVETICA_18);
+    DrawText(cx - 160, 560, "PLAYER", colors[LIGHT_STEEL_BLUE], GLUT_BITMAP_HELVETICA_18);
+    DrawText(cx + 170, 560, "SCORE", colors[LIGHT_STEEL_BLUE], GLUT_BITMAP_HELVETICA_18);
+    for (int i = 0; i < LB_SIZE; i++) {
+        float y = 515 - i * 52;
+        float* col = (i == 0) ? colors[GOLD] : colors[WHITE];
+        DrawLabelNum(cx - 250, y, "#", i + 1, col, GLUT_BITMAP_TIMES_ROMAN_24);
+        if (i < lbCount) {
+            DrawText(cx - 160, y, lbNames[i], col, GLUT_BITMAP_TIMES_ROMAN_24);
+            DrawLabelNum(cx + 175, y, "", lbScores[i], col, GLUT_BITMAP_TIMES_ROMAN_24);
+        } else {
+            DrawText(cx - 160, y, "---", colors[GRAY], GLUT_BITMAP_TIMES_ROMAN_24);
+            DrawText(cx + 175, y, "---", colors[GRAY], GLUT_BITMAP_TIMES_ROMAN_24);
+        }
+    }
+    if (lbCount == 0)
+        DrawTextCentered(cx, 235, "No scores yet - be the first!", colors[LIGHT_STEEL_BLUE], GLUT_BITMAP_HELVETICA_18);
+    DrawTextCentered(cx, 190, "Press Enter or Esc to go back", colors[WHITE], GLUT_BITMAP_HELVETICA_18);
+}
+
+void drawTaxiChoice() {
+    float cx = WINDOW_W / 2.0f;
+    drawMenuBackdrop();
+    drawMenuTitle();
+    DrawTextCentered(cx, 520, "How do you want to get your taxi?", colors[WHITE], GLUT_BITMAP_TIMES_ROMAN_24);
+    drawMenuItem(450, "1", "Random taxi colour");
+    drawMenuItem(380, "2", "I will choose myself");
+    DrawTextCentered(cx, 300, "Esc : back", colors[LIGHT_STEEL_BLUE], GLUT_BITMAP_HELVETICA_18);
+}
+
+void drawColorPick() {
+    float cx = WINDOW_W / 2.0f;
+    drawMenuBackdrop();
+    DrawTextCentered(cx, 650, "Choose your taxi", colors[GOLD], GLUT_BITMAP_TIMES_ROMAN_24);
+
+    DrawRoundRect(cx - 400, 280, 360, 320, colors[MIDNIGHT_BLUE], 14);
+    drawVehicle(cx - 220, 500, 1, colors[YELLOW], true, 3.2f);
+    DrawTextCentered(cx - 220, 430, "[ Y ]  YELLOW TAXI", colors[YELLOW], GLUT_BITMAP_HELVETICA_18);
+    DrawTextCentered(cx - 220, 395, "Faster driving", colors[WHITE], GLUT_BITMAP_HELVETICA_12);
+    DrawTextCentered(cx - 220, 370, "Hit obstacle: -4", colors[WHITE], GLUT_BITMAP_HELVETICA_12);
+    DrawTextCentered(cx - 220, 350, "Hit car: -2", colors[WHITE], GLUT_BITMAP_HELVETICA_12);
+
+    DrawRoundRect(cx + 40, 280, 360, 320, colors[MIDNIGHT_BLUE], 14);
+    drawVehicle(cx + 220, 500, 1, colors[RED], true, 3.2f);
+    DrawTextCentered(cx + 220, 430, "[ R ]  RED TAXI", colors[RED], GLUT_BITMAP_HELVETICA_18);
+    DrawTextCentered(cx + 220, 395, "Slower driving", colors[WHITE], GLUT_BITMAP_HELVETICA_12);
+    DrawTextCentered(cx + 220, 370, "Hit obstacle: -2", colors[WHITE], GLUT_BITMAP_HELVETICA_12);
+    DrawTextCentered(cx + 220, 350, "Hit car: -3", colors[WHITE], GLUT_BITMAP_HELVETICA_12);
+
+    DrawTextCentered(cx, 230, "Esc : back", colors[LIGHT_STEEL_BLUE], GLUT_BITMAP_HELVETICA_18);
+}
+
+void drawNameEntry() {
+    float cx = WINDOW_W / 2.0f;
+    drawMenuBackdrop();
+    DrawTextCentered(cx, 650, "Your taxi", colors[GOLD], GLUT_BITMAP_TIMES_ROMAN_24);
+    drawVehicle(cx, 570, 1, taxiColor(), true, 3.0f);
+    DrawTextCentered(cx, 500, (taxiType == RED_TAXI) ? "RED TAXI" : "YELLOW TAXI", colors[WHITE], GLUT_BITMAP_HELVETICA_18);
+
+    DrawTextCentered(cx, 440, "Enter your name and press Enter", colors[WHITE], GLUT_BITMAP_TIMES_ROMAN_24);
+    DrawRoundRect(cx - 200, 355, 400, 50, colors[WHITE], 10);
+    char shown[TEXT_SIZE];
+    textCopy(shown, playerName);
+    if ((glutGet(GLUT_ELAPSED_TIME) / 400) % 2 == 0) textAppend(shown, "|");
+    DrawText(cx - 185, 370, shown, colors[BLACK], GLUT_BITMAP_TIMES_ROMAN_24);
+    DrawTextCentered(cx, 310, "Esc : back", colors[LIGHT_STEEL_BLUE], GLUT_BITMAP_HELVETICA_18);
+}
+
+void drawGameOver() {
+    drawWorld();
+    drawHUD();
+    float cx = BOARD_X + GRID * CELL / 2.0f;
+    DrawShade(BOARD_X, BOARD_Y, GRID * CELL, GRID * CELL, 0.75f);
+    DrawRoundRect(cx - 280, 250, 560, 340, colors[MIDNIGHT_BLUE], 16);
+
+    if (playerWon) DrawStrokeCentered(cx, 520, 0.5f, "YOU WIN!", colors[LIME], 6);
+    else DrawStrokeCentered(cx, 520, 0.5f, "TIME'S UP!", colors[ORANGE], 6);
+
+    char buf[TEXT_SIZE];
+    textCopy(buf, playerName);
+    textAppend(buf, "  -  Final score: ");
+    char num[16];
+    intToText(score, num);
+    textAppend(buf, num);
+    DrawTextCentered(cx, 470, buf, colors[WHITE], GLUT_BITMAP_TIMES_ROMAN_24);
+
+    makeLabel(buf, "Passengers delivered: ", deliveries);
+    DrawTextCentered(cx, 435, buf, colors[LIGHT_STEEL_BLUE], GLUT_BITMAP_HELVETICA_18);
+    if (!playerWon) {
+        makeLabel(buf, "You needed ", WIN_SCORE);
+        textAppend(buf, " points to win.");
+        DrawTextCentered(cx, 405, buf, colors[LIGHT_STEEL_BLUE], GLUT_BITMAP_HELVETICA_18);
+    }
+    if (lbRank > 0) {
+        makeLabel(buf, "New high score!  You are #", lbRank);
+        textAppend(buf, " on the leaderboard");
+        DrawTextCentered(cx, 365, buf, colors[GOLD], GLUT_BITMAP_HELVETICA_18);
+    } else {
+        DrawTextCentered(cx, 365, "Not on the leaderboard this time.", colors[WHITE], GLUT_BITMAP_HELVETICA_18);
+    }
+    DrawTextCentered(cx, 300, "Enter : main menu        Esc : exit", colors[WHITE], GLUT_BITMAP_HELVETICA_18);
+}
