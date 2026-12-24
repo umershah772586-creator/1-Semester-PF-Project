@@ -1243,3 +1243,195 @@ void drawGameOver() {
     }
     DrawTextCentered(cx, 300, "Enter : main menu        Esc : exit", colors[WHITE], GLUT_BITMAP_HELVETICA_18);
 }
+
+// Jamshiad tenth day work on Dispaly , Key , Timer and mouse.
+
+void GameDisplay() {
+    glClearColor(0.07f, 0.08f, 0.12f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+
+    switch (state) {
+        case STATE_MENU:        drawMainMenu();    break;
+        case STATE_LEADERBOARD: drawLeaderboard(); break;
+        case STATE_TAXI_CHOICE: drawTaxiChoice();  break;
+        case STATE_COLOR_PICK:  drawColorPick();   break;
+        case STATE_NAME_ENTRY:  drawNameEntry();   break;
+        case STATE_GAME_OVER:   drawGameOver();    break;
+        case STATE_PLAYING:
+        case STATE_PAUSED:
+            drawWorld();
+            drawHUD();
+            if (state == STATE_PAUSED) {
+                float cx = BOARD_X + GRID * CELL / 2.0f;
+                DrawShade(BOARD_X, BOARD_Y, GRID * CELL, GRID * CELL, 0.7f);
+                DrawStrokeCentered(cx, 430, 0.6f, "PAUSED", colors[GOLD], 6);
+                DrawTextCentered(cx, 380, "Press P to continue", colors[WHITE], GLUT_BITMAP_TIMES_ROMAN_24);
+            }
+            break;
+    }
+    glutSwapBuffers();
+}
+
+void SetCanvasSize(int width, int height) {
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    glOrtho(0, width, 0, height, -1, 1);
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+}
+
+int arrowToDir(int key) {
+    if (key == GLUT_KEY_UP) return 0;
+    if (key == GLUT_KEY_RIGHT) return 1;
+    if (key == GLUT_KEY_DOWN) return 2;
+    if (key == GLUT_KEY_LEFT) return 3;
+    return -1;
+}
+
+void NonPrintableKeys(int key, int x, int y) {
+    if (state != STATE_PLAYING) return;
+    int d = arrowToDir(key);
+    if (d == -1) return;
+    arrowDown[d] = true;
+    lastArrow = d;
+    tapDir = d;
+    tapTime = gameMs;
+}
+
+void NonPrintableKeysUp(int key, int x, int y) {
+    int d = arrowToDir(key);
+    if (d == -1) return;
+    arrowDown[d] = false;
+    if (lastArrow == d) {
+        lastArrow = -1;
+        for (int i = 0; i < 4; i++)
+            if (arrowDown[i]) lastArrow = i;
+    }
+}
+
+void PrintableKeys(unsigned char key, int x, int y) {
+    switch (state) {
+
+    case STATE_MENU:
+        if (key == '1') state = STATE_TAXI_CHOICE;
+        else if (key == '2') { loadScores(); state = STATE_LEADERBOARD; }
+        else if (key == KEY_ESC) exit(0);
+        break;
+
+    case STATE_LEADERBOARD:
+        if (key == KEY_ESC || key == 13 || key == 8 || key == 'b' || key == 'B') state = STATE_MENU;
+        break;
+
+    case STATE_TAXI_CHOICE:
+        if (key == '1') {
+            taxiType = rnd(0, 1);
+            playerName[0] = '\0';
+            state = STATE_NAME_ENTRY;
+        } else if (key == '2') state = STATE_COLOR_PICK;
+        else if (key == KEY_ESC) state = STATE_MENU;
+        break;
+
+    case STATE_COLOR_PICK:
+        if (key == 'y' || key == 'Y' || key == '1') { taxiType = YELLOW_TAXI; playerName[0] = '\0'; state = STATE_NAME_ENTRY; }
+        else if (key == 'r' || key == 'R' || key == '2') { taxiType = RED_TAXI; playerName[0] = '\0'; state = STATE_NAME_ENTRY; }
+        else if (key == KEY_ESC) state = STATE_TAXI_CHOICE;
+        break;
+
+    case STATE_NAME_ENTRY: {
+        int len = textLen(playerName);
+        if (key == KEY_ESC) state = STATE_TAXI_CHOICE;
+        else if (key == 13) {
+            if (len == 0) textCopy(playerName, "Player");
+            startGame();
+        } else if (key == 8 || key == 127) {
+            if (len > 0) playerName[len - 1] = '\0';
+        } else if (key >= 32 && key <= 126 && len < MAX_NAME) {
+            playerName[len] = (char)key;
+            playerName[len + 1] = '\0';
+        }
+        break;
+    }
+
+    case STATE_PLAYING:
+        if (key == ' ') {
+            if (!autoMode) pickOrDrop();
+        } else if (key == 'a' || key == 'A') {
+            autoMode = !autoMode;
+            setMessage(autoMode ? "AUTO mode ON" : "MANUAL mode");
+            resetKeys();
+        } else if (key == 'p' || key == 'P') {
+            state = STATE_PAUSED;
+            resetKeys();
+        } else if (key == KEY_ESC) state = STATE_MENU;
+        break;
+
+    case STATE_PAUSED:
+        if (key == 'p' || key == 'P') state = STATE_PLAYING;
+        else if (key == KEY_ESC) state = STATE_MENU;
+        break;
+
+    case STATE_GAME_OVER:
+        if (key == 13 || key == ' ') state = STATE_MENU;
+        else if (key == KEY_ESC) exit(0);
+        break;
+    }
+    glutPostRedisplay();
+}
+
+void Timer(int unused) {
+    int now = glutGet(GLUT_ELAPSED_TIME);
+    int dt = now - lastTick;
+    lastTick = now;
+    if (dt > 100) dt = 100;
+
+    if (state == STATE_PLAYING) {
+        gameMs += dt;
+        updateGame();
+        if (gameMs >= GAME_TIME_MS) {
+            gameMs = GAME_TIME_MS;
+            endGame();
+        }
+    }
+    glutPostRedisplay();
+    glutTimerFunc(TICK_MS, Timer, 0);
+}
+
+void MouseMoved(int x, int y) {}
+void MousePressedAndMoved(int x, int y) {}
+void MouseClicked(int button, int mouseState, int x, int y) {}
+
+int main(int argc, char* argv[]) {
+    InitRandomizer();
+
+    for (int i = 0; i < MAX_PASSENGERS; i++) passengers[i].active = false;
+    for (int i = 0; i < MAX_POPUPS; i++) popups[i].active = false;
+    for (int y = 0; y < GRID; y++)
+        for (int x = 0; x < GRID; x++) board[y][x] = 0;
+    taxi.x = taxi.px = taxi.y = taxi.py = 0;
+    taxi.dir = 1;
+    taxi.lastMove = -10000;
+    loadScores();
+
+    glutInit(&argc, argv);
+    glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA);
+    glutInitWindowPosition(50, 50);
+    glutInitWindowSize(WINDOW_W, WINDOW_H);
+    glutCreateWindow("Rush Hour - Umer & Jamshaid");
+    SetCanvasSize(WINDOW_W, WINDOW_H);
+
+    glutIgnoreKeyRepeat(1);
+
+    glutDisplayFunc(GameDisplay);
+    glutSpecialFunc(NonPrintableKeys);
+    glutSpecialUpFunc(NonPrintableKeysUp);
+    glutKeyboardFunc(PrintableKeys);
+    glutMouseFunc(MouseClicked);
+    glutPassiveMotionFunc(MouseMoved);
+    glutMotionFunc(MousePressedAndMoved);
+
+    lastTick = glutGet(GLUT_ELAPSED_TIME);
+    glutTimerFunc(TICK_MS, Timer, 0);
+
+    glutMainLoop();
+    return 0;
+}
