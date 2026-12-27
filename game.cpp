@@ -8,22 +8,18 @@
 #include <fstream>
 #include <string>
 #include <cstdlib>
-
-
-// ============================================================
+// ===========
 //  CONSTANTS
-// ============================================================
+// ============
 const int GRID        = 20;             // board is GRID x GRID cells
 const int CELL        = 40;             // size of one cell in pixels
 const int BOARD_X     = 20;             // left edge of the board (pixels)
 const int BOARD_Y     = 20;             // bottom edge of the board (pixels)
 const int WINDOW_W    = 1020;
 const int WINDOW_H    = 840;
-
 const int GAME_TIME_MS   = 180000;      // 3 minutes
 const int WIN_SCORE      = 100;
 const int TICK_MS        = 12;          // timer period (about 80 fps)
-
 const int MAX_CARS       = 16;
 const int START_CARS     = 5;
 const int MAX_OBSTACLES  = 12;
@@ -31,26 +27,22 @@ const int NUM_OBSTACLES  = 10;
 const int MIN_PASSENGERS = 3;
 const int MAX_PASSENGERS = 5;
 const int BUILDING_CELLS = 140;         // 35% of 400 cells
-
 const int LB_SIZE        = 5;           // leaderboard size
 const int MAX_NAME       = 12;
 const int MAX_POPUPS     = 10;
 const int BUMP_COOLDOWN  = 700;         // ms between two penalties
 const int TEXT_SIZE      = 64;          // size of text buffers
-
 const int YELLOW_DELAY    = 110;        // ms per cell, yellow taxi (fast)
 const int RED_DELAY       = 170;        // ms per cell, red taxi (slower)
 const int CAR_DELAY_START = 420;        // ms per cell, other cars
 const int CAR_DELAY_MIN   = 200;
 const int CAR_DELAY_STEP  = 35;
-
 // Directions: 0 = up, 1 = right, 2 = down, 3 = left
 const int DX[4] = { 0, 1, 0, -1 };
 const int DY[4] = { -1, 0, 1, 0 };
-
 enum GameState {
-    STATE_MENU, STATE_LEADERBOARD, STATE_TAXI_CHOICE, STATE_COLOR_PICK,
-    STATE_NAME_ENTRY, STATE_PLAYING, STATE_PAUSED, STATE_GAME_OVER
+   STATE_MENU, STATE_LEADERBOARD, STATE_TAXI_CHOICE, STATE_COLOR_PICK,
+  STATE_NAME_ENTRY, STATE_PLAYING, STATE_PAUSED, STATE_GAME_OVER
 };
 enum TaxiType { YELLOW_TAXI, RED_TAXI };
 
@@ -58,17 +50,13 @@ enum TaxiType { YELLOW_TAXI, RED_TAXI };
 const int CAR_COLORS[6] = { DODGER_BLUE, LIME_GREEN, DARK_TURQUOISE,
                             MEDIUM_PURPLE, SEA_GREEN, SLATE_GRAY };
 
-
-// ============================================================
-//  DATA STRUCTURES
-// ============================================================
+//  DATA STRUCTURES 
 struct Vehicle {
     int x, y;           // current cell
     int px, py;         // previous cell (for smooth animation)
     int dir;            // facing direction
     int lastMove;       // game time when it last moved
 };
-
 struct Car {
     Vehicle v;
     int colorIndex;
@@ -76,7 +64,6 @@ struct Car {
     int lastHeading;
     int lastOvertake;
 };
-
 struct Passenger {
     int x, y;
     int destX, destY;
@@ -84,22 +71,20 @@ struct Passenger {
 };
 
 struct Obstacle {
-    int x, y;
-    int type;           // 0 = tree, 1 = box
+  int x, y;
+   int type;           // 0 = tree, 1 = box
 };
 
 struct Popup {          // floating text such as "+10"
     int x, y;
-    char text[20];
-    int colorIndex;
+   char text[20];
+int colorIndex;
     int startTime;
-    bool active;
+  bool active;
 };
 
-
-// ============================================================
 //  GLOBAL VARIABLES
-// ============================================================
+ 
 GameState state = STATE_MENU;
 int board[GRID][GRID];              // [row][col]: 0 = road, 1 = building
 
@@ -118,7 +103,6 @@ int taxiType = YELLOW_TAXI;
 int taxiDelay = YELLOW_DELAY;
 bool carrying = false;
 int carryDestX = 0, carryDestY = 0;
-
 int score = 0;
 int deliveries = 0;
 int gameMs = 0;                     // time played (ms)
@@ -127,11 +111,9 @@ int lastBumpTime = -10000;
 bool autoMode = false;
 bool playerWon = false;
 int lbRank = 0;
-
 char playerName[MAX_NAME + 1] = "";
 char statusMsg[TEXT_SIZE] = "";
 int statusTime = -10000;
-
 bool arrowDown[4] = { false, false, false, false };
 int lastArrow = -1;
 int tapDir = -1;
@@ -140,233 +122,250 @@ int tapTime = 0;
 int autoPathX[GRID * GRID];
 int autoPathY[GRID * GRID];
 int autoPathLen = 0;
-
 char lbNames[LB_SIZE][MAX_NAME + 1];    
 int lbScores[LB_SIZE];
 int lbCount = 0;
+// counts letters till we hit '\0'
 int textLen(const char* s) {
-    int n = 0;
-    while (s[n] != '\0') n++;
+  int n = 0;
+ while (s[n] != '\0') n++;
     return n;
 }
 
+// copy one string into another
 void textCopy(char* dst, const char* src) {
     int i = 0;
-    while (src[i] != '\0') { dst[i] = src[i]; i++; }
-    dst[i] = '\0';
+ while (src[i] != '\0') { dst[i] = src[i]; i++; }
+   dst[i] = '\0';
 }
 
+// stick src at the end of dst
 void textAppend(char* dst, const char* src) {
-    textCopy(dst + textLen(dst), src);
+  textCopy(dst + textLen(dst), src);
 }
 
+// true if both strings match
 bool textEqual(const char* a, const char* b) {
     int i = 0;
     while (a[i] != '\0' && a[i] == b[i]) i++;
     return a[i] == b[i];
 }
 
+// turns a number into text so we can print it
 void intToText(int n, char* out) {
     char tmp[16];
-    int len = 0, pos = 0;
-    bool negative = (n < 0);
+   int len = 0, pos = 0;
+   bool negative = (n < 0);
     if (negative) n = -n;
-    if (n == 0) tmp[len++] = '0';
+  if (n == 0) tmp[len++] = '0';
     while (n > 0) { tmp[len++] = (char)('0' + n % 10); n /= 10; }
-    if (negative) out[pos++] = '-';
+if (negative) out[pos++] = '-';
     while (len > 0) out[pos++] = tmp[--len];
     out[pos] = '\0';
 }
 
+// label + number, like "Score: 10"
 void makeLabel(char* out, const char* label, int n) {
-    char num[16];
-    intToText(n, num);
-    textCopy(out, label);
-    textAppend(out, num);
+  char num[16];
+ intToText(n, num);
+   textCopy(out, label);
+  textAppend(out, num);
 }
 // Jamshaid firST DAY WORK ON Random and grid/pixel helpers
+// random number between a and b
 int rnd(int a, int b) {
-    return (int)GetRandInRange(a, b + 1);
+return (int)GetRandInRange(a, b + 1);
 }
 
+// is this cell inside the board?
 bool inBounds(int x, int y) {
-    return x >= 0 && x < GRID && y >= 0 && y < GRID;
+  return x >= 0 && x < GRID && y >= 0 && y < GRID;
 }
 
+// column -> x pixel
 float cellPixelX(float cx) { return BOARD_X + cx * CELL; }
+// row -> y pixel (flipped so row 0 is on top)
 float cellPixelY(float cy) { return BOARD_Y + (GRID - 1 - cy) * CELL; }
 
+// shows a message on the side panel
 void setMessage(const char* m) {
     textCopy(statusMsg, m);
     statusTime = gameMs;
 }
 // umer 2nd day work on entity lookup and blocking checks
+// which obstacle is here, -1 if none
 int obstacleAt(int x, int y) {
     for (int i = 0; i < obstacleCount; i++)
-        if (obstacles[i].x == x && obstacles[i].y == y) return i;
+    if (obstacles[i].x == x && obstacles[i].y == y) return i;
     return -1;
 }
 
+// which passenger is here, -1 if none
 int passengerAt(int x, int y) {
     for (int i = 0; i < MAX_PASSENGERS; i++)
-        if (passengers[i].active && passengers[i].x == x && passengers[i].y == y) return i;
+if (passengers[i].active && passengers[i].x == x && passengers[i].y == y) return i;
     return -1;
 }
 
+// which car is here, -1 if none
 int carAt(int x, int y) {
     for (int i = 0; i < carCount; i++)
-        if (cars[i].v.x == x && cars[i].v.y == y) return i;
-    return -1;
+if (cars[i].v.x == x && cars[i].v.y == y) return i;
+return -1;
 }
 
+// how many passengers are still waiting
 int waitingPassengers() {
-    int n = 0;
-    for (int i = 0; i < MAX_PASSENGERS; i++)
-        if (passengers[i].active) n++;
-    return n;
+int n = 0;
+for (int i = 0; i < MAX_PASSENGERS; i++)
+    if (passengers[i].active) n++;
+return n;
 }
-
+// building, obstacle or passenger in this cell?
 bool staticBlocked(int x, int y) {
-    return board[y][x] == 1 || obstacleAt(x, y) != -1 || passengerAt(x, y) != -1;
+  return board[y][x] == 1 || obstacleAt(x, y) != -1 || passengerAt(x, y) != -1;
 }
 // Jamshaid second day work on Floating popup creater.
+// makes the little floating text like +10
 void addPopup(int x, int y, const char* text, int colorIndex) {
-    int slot = 0;
-    for (int i = 0; i < MAX_POPUPS; i++)
-        if (!popups[i].active) { slot = i; break; }
+int slot = 0;
+ for (int i = 0; i < MAX_POPUPS; i++)
+    if (!popups[i].active) { slot = i; break; }
     popups[slot].x = x;
-    popups[slot].y = y;
-    textCopy(popups[slot].text, text);
-    popups[slot].colorIndex = colorIndex;
-    popups[slot].startTime = gameMs;
-    popups[slot].active = true;
+ popups[slot].y = y;
+ textCopy(popups[slot].text, text);
+ popups[slot].colorIndex = colorIndex;
+ popups[slot].startTime = gameMs;
+popups[slot].active = true;
 }
 // umer third day work on BFS road connectivity check
+// BFS to check no road gets cut off (ex,ey is treated as blocked)
 bool roadsConnected(int ex, int ey) {
-    bool seen[GRID][GRID];
-    int qx[GRID * GRID], qy[GRID * GRID];
-    int head = 0, tail = 0, total = 0, reached = 0;
-
-    for (int y = 0; y < GRID; y++) {
-        for (int x = 0; x < GRID; x++) {
-            seen[y][x] = false;
-            if (!staticBlocked(x, y) && !(x == ex && y == ey)) total++;
+ bool seen[GRID][GRID];
+ int qx[GRID * GRID], qy[GRID * GRID];
+int head = 0, tail = 0, total = 0, reached = 0;
+for (int y = 0; y < GRID; y++) {
+    for (int x = 0; x < GRID; x++) {
+        seen[y][x] = false;
+        if (!staticBlocked(x, y) && !(x == ex && y == ey)) total++;
         }
     }
     if (staticBlocked(taxi.x, taxi.y) || (taxi.x == ex && taxi.y == ey)) return false;
-
     qx[tail] = taxi.x; qy[tail] = taxi.y; tail++;
     seen[taxi.y][taxi.x] = true;
-
     while (head < tail) {
         int cx = qx[head], cy = qy[head];
         head++;
         reached++;
         for (int d = 0; d < 4; d++) {
-            int nx = cx + DX[d], ny = cy + DY[d];
-            if (!inBounds(nx, ny) || seen[ny][nx]) continue;
-            if (staticBlocked(nx, ny) || (nx == ex && ny == ey)) continue;
-            seen[ny][nx] = true;
-            qx[tail] = nx; qy[tail] = ny; tail++;
+         int nx = cx + DX[d], ny = cy + DY[d];
+        if (!inBounds(nx, ny) || seen[ny][nx]) continue;
+        if (staticBlocked(nx, ny) || (nx == ex && ny == ey)) continue;
+        seen[ny][nx] = true;
+        qx[tail] = nx; qy[tail] = ny; tail++;
         }
     }
     return reached == total;
 }
 // Jamshaid third day work on Board and obstacle placement
+// puts random buildings on the map without closing roads
 void generateBoard() {
-    for (int y = 0; y < GRID; y++)
-        for (int x = 0; x < GRID; x++)
-            board[y][x] = 0;
+for (int y = 0; y < GRID; y++)
+    for (int x = 0; x < GRID; x++)
+board[y][x] = 0;
 
-    obstacleCount = 0;
-    for (int i = 0; i < MAX_PASSENGERS; i++) passengers[i].active = false;
-    taxi.x = 0; taxi.y = 0;
+obstacleCount = 0;
+for (int i = 0; i < MAX_PASSENGERS; i++) passengers[i].active = false;
+taxi.x = 0; taxi.y = 0;
 
-    int count = 0, attempts = 0;
+int count = 0, attempts = 0;
 
-    while (count < BUILDING_CELLS && attempts < 6000) {
+while (count < BUILDING_CELLS && attempts < 6000) {
         attempts++;
-        bool horizontal = (rnd(0, 1) == 0);
-        int len = rnd(2, 6);
-        int sx = rnd(0, GRID - 1), sy = rnd(0, GRID - 1);
-
-        int placedX[8], placedY[8], placed = 0;
-        for (int i = 0; i < len && count + placed < BUILDING_CELLS; i++) {
-            int cx = sx + (horizontal ? i : 0);
+    bool horizontal = (rnd(0, 1) == 0);
+    int len = rnd(2, 6);
+    int sx = rnd(0, GRID - 1), sy = rnd(0, GRID - 1);
+    int placedX[8], placedY[8], placed = 0;
+    for (int i = 0; i < len && count + placed < BUILDING_CELLS; i++) {
+          int cx = sx + (horizontal ? i : 0);
             int cy = sy + (horizontal ? 0 : i);
-            if (!inBounds(cx, cy)) break;
-            if (cx == 0 && cy == 0) continue;
-            if (board[cy][cx] == 1) continue;
-            board[cy][cx] = 1;
+        if (!inBounds(cx, cy)) break;
+        if (cx == 0 && cy == 0) continue;
+       if (board[cy][cx] == 1) continue;
+           board[cy][cx] = 1;
             placedX[placed] = cx; placedY[placed] = cy; placed++;
         }
         if (placed == 0) continue;
 
-        if (roadsConnected(-1, -1)) count += placed;
+if (roadsConnected(-1, -1)) count += placed;
         else for (int i = 0; i < placed; i++) board[placedY[i]][placedX[i]] = 0;
     }
 
     attempts = 0;
     while (count < BUILDING_CELLS && attempts < 20000) {
-        attempts++;
+    attempts++;
         int cx = rnd(0, GRID - 1), cy = rnd(0, GRID - 1);
         if ((cx == 0 && cy == 0) || board[cy][cx] == 1) continue;
         board[cy][cx] = 1;
-        if (roadsConnected(-1, -1)) count++;
+if (roadsConnected(-1, -1)) count++;
         else board[cy][cx] = 0;
     }
 }
 
+// drops trees and boxes on free road cells
 void placeObstacles() {
     obstacleCount = 0;
     int tries = 0;
-    while (obstacleCount < NUM_OBSTACLES && tries < 3000) {
+while (obstacleCount < NUM_OBSTACLES && tries < 3000) {
         tries++;
-        int x = rnd(0, GRID - 1), y = rnd(0, GRID - 1);
-        if (board[y][x] == 1) continue;
+    int x = rnd(0, GRID - 1), y = rnd(0, GRID - 1);
+     if (board[y][x] == 1) continue;
         if (x + y <= 2) continue;
-        if (obstacleAt(x, y) != -1) continue;
+     if (obstacleAt(x, y) != -1) continue;
         if (!roadsConnected(x, y)) continue;
-        obstacles[obstacleCount].x = x;
+       obstacles[obstacleCount].x = x;
         obstacles[obstacleCount].y = y;
         obstacles[obstacleCount].type = rnd(0, 1);
-        obstacleCount++;
+     obstacleCount++;
     }
 }
 // umer work on car entry & spawning
+// can a car move into this cell?
 bool carCanEnter(int x, int y) {
-    if (!inBounds(x, y)) return false;
+ if (!inBounds(x, y)) return false;
     if (board[y][x] == 1) return false;
-    if (obstacleAt(x, y) != -1) return false;
-    if (passengerAt(x, y) != -1) return false;
+ if (obstacleAt(x, y) != -1) return false;
+if (passengerAt(x, y) != -1) return false;
     if (taxi.x == x && taxi.y == y) return false;
-    if (carAt(x, y) != -1) return false;
+if (carAt(x, y) != -1) return false;
     return true;
 }
 
+// adds a car somewhere not too close to our taxi
 void spawnCar() {
     if (carCount >= MAX_CARS) return;
     for (int tries = 0; tries < 2000; tries++) {
-        int x = rnd(0, GRID - 1), y = rnd(0, GRID - 1);
+     int x = rnd(0, GRID - 1), y = rnd(0, GRID - 1);
         if (!carCanEnter(x, y)) continue;
-        if (ABS(x - taxi.x) + ABS(y - taxi.y) < 5) continue;
+       if (ABS(x - taxi.x) + ABS(y - taxi.y) < 5) continue;
 
         Car& c = cars[carCount];
-        c.v.x = c.v.px = x;
+      c.v.x = c.v.px = x;
         c.v.y = c.v.py = y;
-        c.v.dir = rnd(0, 3);
-        for (int d = 0; d < 4; d++)
+c.v.dir = rnd(0, 3);
+     for (int d = 0; d < 4; d++)
             if (carCanEnter(x + DX[d], y + DY[d])) { c.v.dir = d; break; }
         c.v.lastMove = gameMs - rnd(0, carDelay);
         c.colorIndex = CAR_COLORS[rnd(0, 5)];
         c.lastState = 0;
         c.lastHeading = -1;
         c.lastOvertake = -10000;
-        carCount++;
+carCount++;
         return;
     }
 }
 // Jamshaid fourth day work on Overtake Detection and Car Movement.
+// gives +1 if we passed this car
 void checkOvertake(int i) {
     Car& c = cars[i];
     int d = taxi.dir;
@@ -391,10 +390,12 @@ void checkOvertake(int i) {
     c.lastState = st;
 }
 
+// same overtake check for all cars
 void checkAllOvertakes() {
     for (int i = 0; i < carCount; i++) checkOvertake(i);
 }
 
+// car mostly goes straight, sometimes turns, goes back only if stuck
 void moveCar(int i) {
     Car& c = cars[i];
     int freeDirs[4], n = 0;
@@ -422,11 +423,13 @@ void moveCar(int i) {
     checkOvertake(i);
 }
 
+// moves the cars when it's their time
 void updateCars() {
     for (int i = 0; i < carCount; i++)
         if (gameMs - cars[i].v.lastMove >= carDelay) moveCar(i);
 }
 // umer code on passenger checks and spawning
+// makes sure we can actually reach next to every passenger
 bool allPassengersPickable() {
     for (int i = 0; i < MAX_PASSENGERS; i++) {
         if (!passengers[i].active) continue;
@@ -440,6 +443,7 @@ bool allPassengersPickable() {
     return true;
 }
 
+// is this cell already used as a drop spot?
 bool isSomeonesDestination(int x, int y) {
     if (carrying && carryDestX == x && carryDestY == y) return true;
     for (int i = 0; i < MAX_PASSENGERS; i++)
@@ -447,6 +451,7 @@ bool isSomeonesDestination(int x, int y) {
     return false;
 }
 
+// new passenger + destination, false if no spot found
 bool spawnPassenger() {
     int slot = -1;
     for (int i = 0; i < MAX_PASSENGERS; i++)
@@ -483,11 +488,13 @@ bool spawnPassenger() {
     return false;
 }
 
+// always keep minimum passengers on the map
 void ensurePassengers() {
     while (waitingPassengers() < MIN_PASSENGERS)
         if (!spawnPassenger()) break;
 }
 // Jamshaid fifth day work on Leaderboard,Sort,Laod,Save and interest .
+// bubble sort, highest score first
 void sortScores() {
     for (int i = 0; i < lbCount - 1; i++) {
         for (int j = 0; j < lbCount - 1 - i; j++) {
@@ -502,6 +509,7 @@ void sortScores() {
     }
 }
 
+// reads highscores.txt
 void loadScores() {
     lbCount = 0;
     std::ifstream f("highscores.txt");
@@ -518,6 +526,7 @@ void loadScores() {
     sortScores();
 }
 
+// writes scores back to the file ('_' instead of spaces)
 void saveScores() {
     std::ofstream f("highscores.txt");
     for (int i = 0; i < lbCount; i++) {
@@ -530,6 +539,7 @@ void saveScores() {
     f.close();
 }
 
+// adds our score if it's good enough, returns rank (0 = didn't make it)
 int insertScore(const char* name, int sc) {
     loadScores();
     if (sc <= 0) return 0;
@@ -550,6 +560,7 @@ int insertScore(const char* name, int sc) {
     return 0;
 }
 //umer code on collisions,taxi movement,leveling and pickup/drop
+// penalty on crash: 0 obstacle, 1 car, 2 person
 void hitSomething(int what) {
     if (gameMs - lastBumpTime < BUMP_COOLDOWN) return;
     lastBumpTime = gameMs;
@@ -572,6 +583,7 @@ void hitSomething(int what) {
     addPopup(taxi.x, taxi.y, pop, RED);
 }
 
+// moves taxi one step if nothing is in the way
 bool tryMoveTaxi(int d) {
     taxi.dir = d;
     int nx = taxi.x + DX[d], ny = taxi.y + DY[d];
@@ -590,6 +602,7 @@ bool tryMoveTaxi(int d) {
     return true;
 }
 
+// one more car and faster traffic
 void levelUp() {
     spawnCar();
     carDelay -= CAR_DELAY_STEP;
@@ -597,6 +610,7 @@ void levelUp() {
     setMessage("Traffic is getting heavier and faster!");
 }
 
+// space key action: pick up or drop the passenger
 void pickOrDrop() {
     if (!carrying) {
         for (int d = 0; d < 4; d++) {
@@ -628,6 +642,7 @@ void pickOrDrop() {
     }
 }
 // Jamshaid sixth day work on BFS Pathfinding and auto-drive .
+// BFS shortest path, gives back the first direction (-1 if none)
 int findPath(bool avoidCars) {
     bool seen[GRID][GRID];
     int parentX[GRID][GRID], parentY[GRID][GRID];
@@ -687,6 +702,7 @@ int findPath(bool avoidCars) {
     return -1;
 }
 
+// the auto mode, drives and picks/drops by itself
 void autoDrive() {
     if (!carrying) {
         for (int d = 0; d < 4; d++)
@@ -704,12 +720,14 @@ void autoDrive() {
     tryMoveTaxi(dir);
 }
 // umer code on game flow and manal driving
+// forget all pressed arrows
 void resetKeys() {
     for (int i = 0; i < 4; i++) arrowDown[i] = false;
     lastArrow = -1;
     tapDir = -1;
 }
 
+// reset everything and make a new map
 void startGame() {
     taxiDelay = (taxiType == RED_TAXI) ? RED_DELAY : YELLOW_DELAY;
     taxi.x = taxi.px = 0;
@@ -743,6 +761,7 @@ void startGame() {
     state = STATE_PLAYING;
 }
 
+// check if we won and save the score
 void endGame() {
     resetKeys();
     playerWon = (score >= WIN_SCORE);
@@ -750,6 +769,7 @@ void endGame() {
     state = STATE_GAME_OVER;
 }
 
+// drive using arrow keys
 void handleManualDriving() {
     if (gameMs - taxi.lastMove < taxiDelay) return;
 
@@ -762,6 +782,7 @@ void handleManualDriving() {
     tryMoveTaxi(d);
 }
 
+// one game tick: taxi, cars, popups
 void updateGame() {
     if (autoMode) autoDrive();
     else handleManualDriving();
@@ -773,30 +794,36 @@ void updateGame() {
 }
 
 // Jamshaid seventh day work on  Bitmap, stroke and shade drawing helpers.
+// prints text at x,y
 void DrawText(float x, float y, const char* s, float* color, void* font) {
     glColor3fv(color);
     glRasterPos2f(x, y);
     for (int i = 0; s[i] != '\0'; i++) glutBitmapCharacter(font, s[i]);
 }
 
+// width of text in pixels
 float TextWidth(const char* s, void* font) {
     return (float)glutBitmapLength(font, (const unsigned char*)s);
 }
 
+// same as DrawText but centered
 void DrawTextCentered(float cx, float y, const char* s, float* color, void* font) {
     DrawText(cx - TextWidth(s, font) / 2.0f, y, s, color, font);
 }
 
+// prints a label with a number
 void DrawLabelNum(float x, float y, const char* label, int n, float* color, void* font) {
     char buf[TEXT_SIZE];
     makeLabel(buf, label, n);
     DrawText(x, y, buf, color, font);
 }
 
+// width of the big stroke text
 float StrokeWidth(const char* s, float scale) {
     return glutStrokeLength(GLUT_STROKE_ROMAN, (const unsigned char*)s) * scale;
 }
 
+// big text, used for headings
 void DrawStroke(float x, float y, float scale, const char* s, float* color, float lineWidth) {
     glPushMatrix();
     glLoadIdentity();
@@ -808,10 +835,12 @@ void DrawStroke(float x, float y, float scale, const char* s, float* color, floa
     glPopMatrix();
 }
 
+// big text but centered
 void DrawStrokeCentered(float cx, float y, float scale, const char* s, float* color, float lw) {
     DrawStroke(cx - StrokeWidth(s, scale) / 2.0f, y, scale, s, color, lw);
 }
 
+// dark see-through layer behind pause/game over
 void DrawShade(float x, float y, float w, float h, float alpha) {
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -827,6 +856,7 @@ void DrawShade(float x, float y, float w, float h, float alpha) {
 // umer code on vehicle coordinates and sprite drawing
 float vCx = 0, vCy = 0, vScale = 1;
 int vDir = 1;
+// rotates car points according to its direction
 void toScreen(float u, float v, float& sx, float& sy) {
     u *= vScale;
     v *= vScale;
@@ -836,6 +866,7 @@ void toScreen(float u, float v, float& sx, float& sy) {
     else                { sx = vCx + v; sy = vCy - u; }
 }
 
+// draws one rectangle part of the car
 void vRect(float u, float v, float len, float wid, float* col, float radius) {
     float x1, y1, x2, y2;
     toScreen(u, v, x1, y1);
@@ -846,6 +877,7 @@ void vRect(float u, float v, float len, float wid, float* col, float radius) {
     else DrawRectangle((int)minx, (int)miny, (int)w, (int)h, col);
 }
 
+// full car: wheels, windows, lights (and taxi stripes)
 void drawVehicle(float cx, float cy, int dir, float* body, bool isTaxi, float scale) {
     vCx = cx; vCy = cy; vDir = dir; vScale = scale;
 
@@ -876,6 +908,7 @@ void drawVehicle(float cx, float cy, int dir, float* body, bool isTaxi, float sc
 }
 
 //Jamshaid eighth day work on Passenger, tree, box and vehicle interpolation.
+// stick man
 void drawPassenger(float px, float py) {
     DrawCircle(px + 20, py + 31, 5, colors[BLACK]);
     DrawLine((int)px + 20, (int)py + 26, (int)px + 20, (int)py + 14, 3, colors[BLACK]);
@@ -884,6 +917,7 @@ void drawPassenger(float px, float py) {
     DrawLine((int)px + 20, (int)py + 14, (int)px + 26, (int)py + 5, 3, colors[BLACK]);
 }
 
+// draws a tree
 void drawTree(float px, float py) {
     DrawRectangle((int)px + 17, (int)py + 5, 7, 14, colors[SADDLE_BROWN]);
     DrawCircle(px + 20, py + 25, 11, colors[FOREST_GREEN]);
@@ -891,6 +925,7 @@ void drawTree(float px, float py) {
     DrawCircle(px + 28, py + 19, 8, colors[GREEN]);
 }
 
+// draws a box
 void drawBox(float px, float py) {
     DrawRectangle((int)px + 6, (int)py + 6, 28, 28, colors[SADDLE_BROWN]);
     DrawRectangle((int)px + 8, (int)py + 8, 24, 24, colors[SANDY_BROWN]);
@@ -898,6 +933,7 @@ void drawBox(float px, float py) {
     DrawRectangle((int)px + 18, (int)py + 8, 4, 24, colors[PERU]);
 }
 
+// in-between position so movement looks smooth
 void vehicleCentre(const Vehicle& v, int duration, float& sx, float& sy) {
     float t = (gameMs - v.lastMove) / (float)duration;
     if (t > 1) t = 1;
@@ -906,10 +942,12 @@ void vehicleCentre(const Vehicle& v, int duration, float& sx, float& sy) {
     sy = cellPixelY(v.py + (v.y - v.py) * t) + CELL / 2.0f;
 }
 
+// red or yellow
 float* taxiColor() {
     return (taxiType == RED_TAXI) ? colors[RED] : colors[YELLOW];
 }
 // umer code on board, destination, path preview, popups and world renderer
+// roads and buildings with windows
 void drawBoard() {
     DrawRectangle(BOARD_X - 6, BOARD_Y - 6, GRID * CELL + 12, GRID * CELL + 12, colors[DIM_GRAY]);
     DrawRectangle(BOARD_X, BOARD_Y, GRID * CELL, GRID * CELL, colors[SILVER]);
@@ -935,6 +973,7 @@ void drawBoard() {
     }
 }
 
+// blinking green drop spot
 void drawDestination() {
     if (!carrying) return;
     int px = (int)cellPixelX(carryDestX), py = (int)cellPixelY(carryDestY);
@@ -945,6 +984,7 @@ void drawDestination() {
     DrawTriangle(px + 15, py + 32, px + 15, py + 20, px + 30, py + 26, colors[DARK_GREEN]);
 }
 
+// blue dots showing the auto path
 void drawPathPreview() {
     if (!autoMode) return;
     for (int i = 0; i < autoPathLen; i++)
@@ -952,6 +992,7 @@ void drawPathPreview() {
                    4, colors[DODGER_BLUE]);
 }
 
+// floating texts that go up
 void drawPopups() {
     for (int i = 0; i < MAX_POPUPS; i++) {
         if (!popups[i].active) continue;
@@ -963,6 +1004,7 @@ void drawPopups() {
     }
 }
 
+// draws everything on the board
 void drawWorld() {
     drawBoard();
     drawDestination();
@@ -994,6 +1036,7 @@ void drawWorld() {
 }
 
 // Jamshaid ninth day work on Side HUD Panel .
+// right side panel (score, time, controls etc)
 void drawHUD() {
     float panelX = BOARD_X + GRID * CELL + 20;
     DrawRoundRect(panelX - 8, 20, 178, 800, colors[MIDNIGHT_BLUE], 10);
@@ -1080,6 +1123,7 @@ void drawHUD() {
     DrawText(x, 49, "Person -5   Overtake +1", colors[WHITE], small);
 }
 // umer code on Menu screens 
+// moving city background for menus
 void drawMenuBackdrop() {
     glClearColor(0.05f, 0.06f, 0.11f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
@@ -1109,6 +1153,7 @@ void drawMenuBackdrop() {
     drawVehicle(rx, 28, 3, colors[RED], true, 1.4f);
 }
 
+// RUSH HOUR title
 void drawMenuTitle() {
     float cx = WINDOW_W / 2.0f;
     DrawStrokeCentered(cx + 4, 596, 1.1f, "RUSH HOUR", colors[BLACK], 12);
@@ -1117,6 +1162,7 @@ void drawMenuTitle() {
                      GLUT_BITMAP_TIMES_ROMAN_24);
 }
 
+// one menu button
 void drawMenuItem(float y, const char* key, const char* label) {
     float cx = WINDOW_W / 2.0f;
     DrawRoundRect(cx - 230, y - 14, 460, 46, colors[MIDNIGHT_BLUE], 10);
@@ -1125,6 +1171,7 @@ void drawMenuItem(float y, const char* key, const char* label) {
     DrawText(cx - 140, y + 2, label, colors[WHITE], GLUT_BITMAP_TIMES_ROMAN_24);
 }
 
+// main menu screen
 void drawMainMenu() {
     float cx = WINDOW_W / 2.0f;
     drawMenuBackdrop();
@@ -1136,6 +1183,7 @@ void drawMainMenu() {
     DrawTextCentered(cx, 228, "CS07 - Programming Fundamentals", colors[LIGHT_STEEL_BLUE], GLUT_BITMAP_HELVETICA_12);
 }
 
+// top 5 scores screen
 void drawLeaderboard() {
     float cx = WINDOW_W / 2.0f;
     drawMenuBackdrop();
@@ -1161,6 +1209,7 @@ void drawLeaderboard() {
     DrawTextCentered(cx, 190, "Press Enter or Esc to go back", colors[WHITE], GLUT_BITMAP_HELVETICA_18);
 }
 
+// random colour or choose yourself
 void drawTaxiChoice() {
     float cx = WINDOW_W / 2.0f;
     drawMenuBackdrop();
@@ -1171,6 +1220,7 @@ void drawTaxiChoice() {
     DrawTextCentered(cx, 300, "Esc : back", colors[LIGHT_STEEL_BLUE], GLUT_BITMAP_HELVETICA_18);
 }
 
+// pick yellow or red taxi
 void drawColorPick() {
     float cx = WINDOW_W / 2.0f;
     drawMenuBackdrop();
@@ -1193,6 +1243,7 @@ void drawColorPick() {
     DrawTextCentered(cx, 230, "Esc : back", colors[LIGHT_STEEL_BLUE], GLUT_BITMAP_HELVETICA_18);
 }
 
+// type your name here
 void drawNameEntry() {
     float cx = WINDOW_W / 2.0f;
     drawMenuBackdrop();
@@ -1209,6 +1260,7 @@ void drawNameEntry() {
     DrawTextCentered(cx, 310, "Esc : back", colors[LIGHT_STEEL_BLUE], GLUT_BITMAP_HELVETICA_18);
 }
 
+// final score screen
 void drawGameOver() {
     drawWorld();
     drawHUD();
@@ -1246,6 +1298,7 @@ void drawGameOver() {
 
 // Jamshiad tenth day work on Dispaly , Key , Timer and mouse.
 
+// draws whichever screen we are on
 void GameDisplay() {
     glClearColor(0.07f, 0.08f, 0.12f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
@@ -1272,6 +1325,7 @@ void GameDisplay() {
     glutSwapBuffers();
 }
 
+// 2D setup for the window
 void SetCanvasSize(int width, int height) {
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
@@ -1280,6 +1334,7 @@ void SetCanvasSize(int width, int height) {
     glLoadIdentity();
 }
 
+// arrow key -> direction number
 int arrowToDir(int key) {
     if (key == GLUT_KEY_UP) return 0;
     if (key == GLUT_KEY_RIGHT) return 1;
@@ -1288,6 +1343,7 @@ int arrowToDir(int key) {
     return -1;
 }
 
+// arrow key pressed
 void NonPrintableKeys(int key, int x, int y) {
     if (state != STATE_PLAYING) return;
     int d = arrowToDir(key);
@@ -1298,6 +1354,7 @@ void NonPrintableKeys(int key, int x, int y) {
     tapTime = gameMs;
 }
 
+// arrow key released
 void NonPrintableKeysUp(int key, int x, int y) {
     int d = arrowToDir(key);
     if (d == -1) return;
@@ -1309,6 +1366,7 @@ void NonPrintableKeysUp(int key, int x, int y) {
     }
 }
 
+// all other keys, depends on which screen we are on
 void PrintableKeys(unsigned char key, int x, int y) {
     switch (state) {
 
@@ -1378,6 +1436,7 @@ void PrintableKeys(unsigned char key, int x, int y) {
     glutPostRedisplay();
 }
 
+// game loop, runs again and again
 void Timer(int unused) {
     int now = glutGet(GLUT_ELAPSED_TIME);
     int dt = now - lastTick;
@@ -1396,10 +1455,14 @@ void Timer(int unused) {
     glutTimerFunc(TICK_MS, Timer, 0);
 }
 
+// not used, we don't need mouse
 void MouseMoved(int x, int y) {}
+// not used
 void MousePressedAndMoved(int x, int y) {}
+// not used
 void MouseClicked(int button, int mouseState, int x, int y) {}
 
+// setup window and start the game
 int main(int argc, char* argv[]) {
     InitRandomizer();
 
